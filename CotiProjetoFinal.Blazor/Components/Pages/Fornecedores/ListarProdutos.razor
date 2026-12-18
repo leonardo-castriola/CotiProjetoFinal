@@ -1,0 +1,73 @@
+﻿@page "/produtos"
+@using CotiProjetoFinal.Blazor.Models
+@using CotiProjetoFinal.Blazor.Services
+@inject ProdutoApiService ProdutoService
+
+<h3>Produtos</h3>
+
+<a class="btn btn-primary mb-3" href="/produtos/cadastrar">Novo Produto</a>
+
+@if (!string.IsNullOrEmpty(mensagem))
+{
+    <div class="alert alert-info">@mensagem</div>
+}
+
+@if (produtos is null)
+{
+    <p><em>Carregando...</em></p>
+}
+else if (!produtos.Any())
+{
+    <p>Nenhum produto cadastrado.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Preço</th>
+                <th>Quantidade</th>
+                <th>Fornecedor</th>
+                <th style="width: 180px;">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in produtos)
+            {
+                <tr>
+                    <td>@item.Nome</td>
+                    <td>@item.Preco.ToString("C")</td>
+                    <td>@item.Quantidade</td>
+                    <td>@item.NomeFornecedor</td>
+                    <td>
+                        <a class="btn btn-sm btn-warning me-2" href="/produtos/editar/@item.Id">Editar</a>
+                        <button class="btn btn-sm btn-danger" @onclick="() => Excluir(item.Id)">Excluir</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ProdutoModel>? produtos;
+    private string? mensagem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        produtos = await ProdutoService.ListarTodosAsync();
+    }
+
+    private async Task Excluir(Guid id)
+    {
+        var sucesso = await ProdutoService.ExcluirAsync(id);
+        mensagem = sucesso ? "Produto excluído com sucesso." : "Erro ao excluir produto.";
+        await CarregarAsync();
+    }
+}

@@ -1,0 +1,67 @@
+﻿@page "/fornecedores"
+@using CotiProjetoFinal.Blazor.Models
+@using CotiProjetoFinal.Blazor.Services
+@inject FornecedorApiService FornecedorService
+
+<h3>Fornecedores</h3>
+
+<a class="btn btn-primary mb-3" href="/fornecedores/cadastrar">Novo Fornecedor</a>
+
+@if (!string.IsNullOrEmpty(mensagem))
+{
+    <div class="alert alert-info">@mensagem</div>
+}
+
+@if (fornecedores is null)
+{
+    <p><em>Carregando...</em></p>
+}
+else if (!fornecedores.Any())
+{
+    <p>Nenhum fornecedor cadastrado.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th style="width: 180px;">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in fornecedores)
+            {
+                <tr>
+                    <td>@item.Nome</td>
+                    <td>
+                        <a class="btn btn-sm btn-warning me-2" href="/fornecedores/editar/@item.Id">Editar</a>
+                        <button class="btn btn-sm btn-danger" @onclick="() => Excluir(item.Id)">Excluir</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<FornecedorModel>? fornecedores;
+    private string? mensagem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        fornecedores = await FornecedorService.ListarTodosAsync();
+    }
+
+    private async Task Excluir(Guid id)
+    {
+        var sucesso = await FornecedorService.ExcluirAsync(id);
+        mensagem = sucesso ? "Fornecedor excluído com sucesso." : "Erro ao excluir fornecedor (verifique se há produtos vinculados).";
+        await CarregarAsync();
+    }
+}

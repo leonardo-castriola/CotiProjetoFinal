@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/01 - Apresentacao/">
     <Project Path="CotiProjetoFinal.API/CotiProjetoFinal.API.csproj" Id="cb8d8f06-ac39-49f0-90dc-363f04a8090c" />
+    <Project Path="CotiProjetoFinal.Blazor/CotiProjetoFinal.Blazor.csproj" Id="ba07a63c-3464-4409-b50f-0723565304ae" />
   </Folder>
   <Folder Name="/02 - Aplicacao/">
     <Project Path="CotiProjetoFinal.Application/CotiProjetoFinal.Application.csproj" Id="307932b2-d466-45d5-b218-474d106b9e41" />
