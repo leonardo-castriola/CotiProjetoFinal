@@ -63,6 +63,8 @@ dotnet ef database update --project CotiProjetoFinal.Infrastructure --startup-pr
 dotnet run --project CotiProjetoFinal.API
 ```
 
+Após iniciar, o Swagger estará disponível em `http://localhost:5226/swagger`.
+
 ### 4. Executar os testes
 
 ```bash
@@ -91,7 +93,7 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Configuração inicial do `docker-compose.yaml` e documentação base
 - [x] Implementação da camada `Domain` (`Fornecedor`, `Produto`, repositórios e serviços de domínio)
 - [x] Implementação da camada `Infrastructure` (SQL Server, `DataContext`, `Mappings`, `Repositories` e `Migrations`)
-- [ ] Implementação das camadas `Application` e `API`
+- [x] Implementação das camadas `Application` e `API` (DTOs, Services, Controllers, Swagger, DI e CORS)
 - [ ] Integração de mensageria (RabbitMQ) e logs (MongoDB)
 - [ ] Frontend em Blazor
 - [ ] Testes automatizados e deploy em nuvem
