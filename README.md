@@ -49,11 +49,12 @@ API / Application -> RabbitMQ / CloudAMQP -> Consumer -> Envio de E-mail (SMTP) 
 docker compose -f docker-compose.yaml up -d
 ```
 
-### 2. Restaurar e compilar a solução
+### 2. Restaurar, compilar e aplicar as migrations
 
 ```bash
 dotnet restore
 dotnet build
+dotnet ef database update --project CotiProjetoFinal.Infrastructure --startup-project CotiProjetoFinal.API
 ```
 
 ### 3. Executar a API
@@ -89,7 +90,7 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Estrutura inicial da solução e projetos DDD (`.API`, `.Application`, `.Domain`, `.Infrastructure`, `.Tests`)
 - [x] Configuração inicial do `docker-compose.yaml` e documentação base
 - [x] Implementação da camada `Domain` (`Fornecedor`, `Produto`, repositórios e serviços de domínio)
-- [ ] Implementação da camada `Infrastructure` (SQL Server + Migrations)
+- [x] Implementação da camada `Infrastructure` (SQL Server, `DataContext`, `Mappings`, `Repositories` e `Migrations`)
 - [ ] Implementação das camadas `Application` e `API`
 - [ ] Integração de mensageria (RabbitMQ) e logs (MongoDB)
 - [ ] Frontend em Blazor
