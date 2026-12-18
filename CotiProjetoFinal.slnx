@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/01 - Apresentacao/" />
+  <Folder Name="/02 - Aplicacao/" />
+  <Folder Name="/03 - Dominio/" />
+  <Folder Name="/04 - Infraestrutura/" />
+  <Folder Name="/05 - Testes/" />
+  <Folder Name="/docs/">
+    <File Path="01-arquitetura.md" />
+    <File Path="02-requisitos.md" />
+    <File Path="03-regras-negocio.md" />
+    <File Path="04-contratos-api.md" />
+    <File Path="05-especificacao-blazor.md" />
+    <File Path="06-plano-implementacao.md" />
+    <File Path="07-tarefas.md" />
+    <File Path="08-testes-aceitacao.md" />
+    <File Path="09-diagnostico.md" />
+  </Folder>
+  <Folder Name="/Itens de Solução/">
+    <File Path="AGENTS.md" />
+    <File Path="docker-compose.yaml" />
+  </Folder>
+</Solution>
