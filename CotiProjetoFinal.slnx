@@ -1,9 +1,19 @@
 <Solution>
-  <Folder Name="/01 - Apresentacao/" />
-  <Folder Name="/02 - Aplicacao/" />
-  <Folder Name="/03 - Dominio/" />
-  <Folder Name="/04 - Infraestrutura/" />
-  <Folder Name="/05 - Testes/" />
+  <Folder Name="/01 - Apresentacao/">
+    <Project Path="CotiProjetoFinal.API/CotiProjetoFinal.API.csproj" Id="cb8d8f06-ac39-49f0-90dc-363f04a8090c" />
+  </Folder>
+  <Folder Name="/02 - Aplicacao/">
+    <Project Path="CotiProjetoFinal.Application/CotiProjetoFinal.Application.csproj" Id="307932b2-d466-45d5-b218-474d106b9e41" />
+  </Folder>
+  <Folder Name="/03 - Dominio/">
+    <Project Path="CotiProjetoFinal.Domain/CotiProjetoFinal.Domain.csproj" Id="4f31af32-5e81-4424-8d62-51727b8718d0" />
+  </Folder>
+  <Folder Name="/04 - Infraestrutura/">
+    <Project Path="CotiProjetoFinal.Infrastructure/CotiProjetoFinal.Infrastructure.csproj" Id="837f130f-2463-46e8-8d22-800efd0e73a6" />
+  </Folder>
+  <Folder Name="/05 - Testes/">
+    <Project Path="CotiProjetoFinal.Tests/CotiProjetoFinal.Tests.csproj" Id="6ffc61ec-4783-410f-873d-3e61b7b14198" />
+  </Folder>
   <Folder Name="/docs/">
     <File Path="01-arquitetura.md" />
     <File Path="02-requisitos.md" />
