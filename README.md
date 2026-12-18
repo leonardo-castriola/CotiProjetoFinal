@@ -10,7 +10,7 @@ A solução segue o padrão DDD organizada nas seguintes camadas:
 - **CotiProjetoFinal.Application** — DTOs (Request/Response), serviços de aplicação, casos de uso e contratos de mensageria/logs.
 - **CotiProjetoFinal.Infrastructure** — Persistência em SQL Server (EF Core Code-First, `DataContext`, `Mappings`, `Migrations`), persistência de logs no MongoDB, mensageria com RabbitMQ/CloudAMQP e envio de e-mails (SMTP).
 - **CotiProjetoFinal.API** — ASP.NET Core Web API (`FornecedoresController`, `ProdutosController`), Swagger, Injeção de Dependência e CORS.
-- **CotiProjetoFinal.Blazor** *(planejado)* — Interface web em Blazor para consumo da API (CRUD de Fornecedores e Produtos).
+- **CotiProjetoFinal.Blazor** — Interface web em Blazor para consumo da API (CRUD de Fornecedores e Produtos).
 - **CotiProjetoFinal.Tests** — Testes unitários e de integração com **xUnit**, **FluentAssertions** e **Bogus**.
 
 ### Fluxo de Mensageria e Logs
@@ -65,7 +65,13 @@ dotnet run --project CotiProjetoFinal.API
 
 Após iniciar, o Swagger estará disponível em `http://localhost:5226/swagger`.
 
-### 4. Executar os testes
+### 4. Executar o Frontend (Blazor)
+
+```bash
+dotnet run --project CotiProjetoFinal.Blazor
+```
+
+### 5. Executar os testes
 
 ```bash
 dotnet test
@@ -95,5 +101,5 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Implementação da camada `Infrastructure` (SQL Server, `DataContext`, `Mappings`, `Repositories` e `Migrations`)
 - [x] Implementação das camadas `Application` e `API` (DTOs, Services, Controllers, Swagger, DI e CORS)
 - [x] Integração de mensageria (RabbitMQ), envio de e-mail (SMTP) e logs (MongoDB)
-- [ ] Frontend em Blazor
+- [x] Frontend em Blazor (CRUD de Fornecedores e Produtos)
 - [ ] Testes automatizados e deploy em nuvem
