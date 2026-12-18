@@ -88,7 +88,7 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 
 - [x] Estrutura inicial da solução e projetos DDD (`.API`, `.Application`, `.Domain`, `.Infrastructure`, `.Tests`)
 - [x] Configuração inicial do `docker-compose.yaml` e documentação base
-- [ ] Implementação da camada `Domain`
+- [x] Implementação da camada `Domain` (`Fornecedor`, `Produto`, repositórios e serviços de domínio)
 - [ ] Implementação da camada `Infrastructure` (SQL Server + Migrations)
 - [ ] Implementação das camadas `Application` e `API`
 - [ ] Integração de mensageria (RabbitMQ) e logs (MongoDB)
