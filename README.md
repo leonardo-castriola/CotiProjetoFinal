@@ -11,7 +11,7 @@ A solução segue o padrão DDD organizada nas seguintes camadas:
 - **CotiProjetoFinal.Infrastructure** — Persistência em SQL Server (EF Core Code-First, `DataContext`, `Mappings`, `Migrations`), persistência de logs no MongoDB, mensageria com RabbitMQ/CloudAMQP e envio de e-mails (SMTP).
 - **CotiProjetoFinal.API** — ASP.NET Core Web API (`FornecedoresController`, `ProdutosController`), Swagger, Injeção de Dependência e CORS.
 - **CotiProjetoFinal.Blazor** — Interface web em Blazor para consumo da API (CRUD de Fornecedores e Produtos).
-- **CotiProjetoFinal.Tests** — Testes unitários e de integração com **xUnit**, **FluentAssertions** e **Bogus**.
+- **CotiProjetoFinal.Tests** — Testes unitários e de integração com **xUnit**, **FluentAssertions**, **Bogus** e **NSubstitute**.
 
 ### Fluxo de Mensageria e Logs
 
@@ -32,7 +32,7 @@ API / Application -> RabbitMQ / CloudAMQP -> Consumer -> Envio de E-mail (SMTP) 
 - **MongoDB** (local via Docker / MongoDB Atlas em produção)
 - **RabbitMQ** (local via Docker / CloudAMQP em produção)
 - **Blazor** (Frontend)
-- **xUnit**, **FluentAssertions** e **Bogus** (Testes)
+- **xUnit**, **FluentAssertions**, **Bogus** e **NSubstitute** (Testes)
 - **Docker Compose** (Infraestrutura local)
 - **GitHub Actions** + **Azure App Service** (Deploy contínuo)
 
@@ -102,4 +102,5 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Implementação das camadas `Application` e `API` (DTOs, Services, Controllers, Swagger, DI e CORS)
 - [x] Integração de mensageria (RabbitMQ), envio de e-mail (SMTP) e logs (MongoDB)
 - [x] Frontend em Blazor (CRUD de Fornecedores e Produtos)
-- [ ] Testes automatizados e deploy em nuvem
+- [x] Testes automatizados (`FornecedorAppServiceTests` e `ProdutoAppServiceTests` com xUnit, FluentAssertions, Bogus e NSubstitute)
+- [ ] Deploy em nuvem
