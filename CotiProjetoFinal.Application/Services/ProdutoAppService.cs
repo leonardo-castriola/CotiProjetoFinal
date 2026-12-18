@@ -9,13 +9,16 @@ namespace CotiProjetoFinal.Application.Services
     {
         private readonly IProdutoRepository _produtoRepository;
         private readonly IFornecedorRepository _fornecedorRepository;
+        private readonly IMessageProducer _messageProducer;
 
         public ProdutoAppService(
             IProdutoRepository produtoRepository,
-            IFornecedorRepository fornecedorRepository)
+            IFornecedorRepository fornecedorRepository,
+            IMessageProducer messageProducer)
         {
             _produtoRepository = produtoRepository;
             _fornecedorRepository = fornecedorRepository;
+            _messageProducer = messageProducer;
         }
 
         public ProdutoResponse Cadastrar(CriarProdutoRequest request)
@@ -34,7 +37,7 @@ namespace CotiProjetoFinal.Application.Services
 
             _produtoRepository.Adicionar(produto);
 
-            return new ProdutoResponse
+            var response = new ProdutoResponse
             {
                 Id = produto.Id,
                 Nome = produto.Nome,
@@ -43,6 +46,10 @@ namespace CotiProjetoFinal.Application.Services
                 FornecedorId = produto.FornecedorId,
                 NomeFornecedor = fornecedor.Nome
             };
+
+            _messageProducer.PublicarProdutoCadastrado(response);
+
+            return response;
         }
 
         public ProdutoResponse? Atualizar(AtualizarProdutoRequest request)
