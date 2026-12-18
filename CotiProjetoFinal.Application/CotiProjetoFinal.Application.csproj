@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\CotiProjetoFinal.Domain\CotiProjetoFinal.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

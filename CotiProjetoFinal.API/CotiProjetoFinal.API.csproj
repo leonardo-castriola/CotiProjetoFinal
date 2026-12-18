@@ -12,14 +12,12 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Controllers\" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\CotiProjetoFinal.Application\CotiProjetoFinal.Application.csproj" />
+    <ProjectReference Include="..\CotiProjetoFinal.Domain\CotiProjetoFinal.Domain.csproj" />
     <ProjectReference Include="..\CotiProjetoFinal.Infrastructure\CotiProjetoFinal.Infrastructure.csproj" />
   </ItemGroup>
 
