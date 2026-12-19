@@ -2,7 +2,7 @@
 using CotiProjetoFinal.Application.DTOs.Fornecedores;
 using CotiProjetoFinal.Application.Services;
 using CotiProjetoFinal.Domain.Entities;
-using CotiProjetoFinal.Domain.Interfaces.Repositories;
+using CotiProjetoFinal.Domain.Interfaces.Services;
 using FluentAssertions;
 using NSubstitute;
 
@@ -10,14 +10,14 @@ namespace CotiProjetoFinal.Tests.Services
 {
     public class FornecedorAppServiceTests
     {
-        private readonly IFornecedorRepository _fornecedorRepository;
+        private readonly IFornecedorDomainService _fornecedorDomainService;
         private readonly FornecedorAppService _service;
         private readonly Faker _faker;
 
         public FornecedorAppServiceTests()
         {
-            _fornecedorRepository = Substitute.For<IFornecedorRepository>();
-            _service = new FornecedorAppService(_fornecedorRepository);
+            _fornecedorDomainService = Substitute.For<IFornecedorDomainService>();
+            _service = new FornecedorAppService(_fornecedorDomainService);
             _faker = new Faker("pt_BR");
         }
 
@@ -37,7 +37,7 @@ namespace CotiProjetoFinal.Tests.Services
             response.Should().NotBeNull();
             response.Id.Should().NotBeEmpty();
             response.Nome.Should().Be(request.Nome.Trim());
-            _fornecedorRepository.Received(1).Adicionar(Arg.Is<Fornecedor>(f => f.Nome == request.Nome.Trim()));
+            _fornecedorDomainService.Received(1).Cadastrar(Arg.Is<Fornecedor>(f => f.Nome == request.Nome.Trim()));
         }
 
         [Fact]
@@ -54,7 +54,7 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = fornecedor.Id,
                 Nome = $"  {_faker.Company.CompanyName()}  "
             };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
 
             // Act
             var response = _service.Atualizar(request);
@@ -65,7 +65,7 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = fornecedor.Id,
                 Nome = request.Nome.Trim()
             });
-            _fornecedorRepository.Received(1).Atualizar(Arg.Is<Fornecedor>(f => f.Id == fornecedor.Id && f.Nome == request.Nome.Trim()));
+            _fornecedorDomainService.Received(1).Atualizar(Arg.Is<Fornecedor>(f => f.Id == fornecedor.Id && f.Nome == request.Nome.Trim()));
         }
 
         [Fact]
@@ -77,14 +77,14 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorRepository.ObterPorId(request.Id).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorId(request.Id).Returns((Fornecedor?)null);
 
             // Act
             var response = _service.Atualizar(request);
 
             // Assert
             response.Should().BeNull();
-            _fornecedorRepository.DidNotReceive().Atualizar(Arg.Any<Fornecedor>());
+            _fornecedorDomainService.DidNotReceive().Atualizar(Arg.Any<Fornecedor>());
         }
 
         [Fact]
@@ -96,15 +96,14 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
-            _fornecedorRepository.PossuiProdutos(fornecedor.Id).Returns(false);
+            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
 
             // Act
             var resultado = _service.Excluir(fornecedor.Id);
 
             // Assert
             resultado.Should().BeTrue();
-            _fornecedorRepository.Received(1).Excluir(fornecedor);
+            _fornecedorDomainService.Received(1).Excluir(fornecedor.Id);
         }
 
         [Fact]
@@ -112,18 +111,18 @@ namespace CotiProjetoFinal.Tests.Services
         {
             // Arrange
             var id = Guid.NewGuid();
-            _fornecedorRepository.ObterPorId(id).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorId(id).Returns((Fornecedor?)null);
 
             // Act
             var resultado = _service.Excluir(id);
 
             // Assert
             resultado.Should().BeFalse();
-            _fornecedorRepository.DidNotReceive().Excluir(Arg.Any<Fornecedor>());
+            _fornecedorDomainService.DidNotReceive().Excluir(Arg.Any<Guid>());
         }
 
         [Fact]
-        public void Excluir_QuandoFornecedorPossuiProdutos_DeveLancarInvalidOperationException()
+        public void Excluir_QuandoFornecedorPossuiProdutos_DevePropagarInvalidOperationException()
         {
             // Arrange
             var fornecedor = new Fornecedor
@@ -131,8 +130,10 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
-            _fornecedorRepository.PossuiProdutos(fornecedor.Id).Returns(true);
+            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService
+                .When(s => s.Excluir(fornecedor.Id))
+                .Do(_ => throw new InvalidOperationException("Não é possível excluir um fornecedor que possui produtos vinculados."));
 
             // Act
             Action acao = () => _service.Excluir(fornecedor.Id);
@@ -140,7 +141,6 @@ namespace CotiProjetoFinal.Tests.Services
             // Assert
             acao.Should().Throw<InvalidOperationException>()
                 .WithMessage("*produtos vinculados*");
-            _fornecedorRepository.DidNotReceive().Excluir(Arg.Any<Fornecedor>());
         }
 
         [Fact]
@@ -152,7 +152,7 @@ namespace CotiProjetoFinal.Tests.Services
                 new() { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() },
                 new() { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() }
             };
-            _fornecedorRepository.ObterTodos().Returns(fornecedores);
+            _fornecedorDomainService.ConsultarTodos().Returns(fornecedores);
 
             // Act
             var response = _service.ConsultarTodos();
@@ -171,7 +171,7 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
 
             // Act
             var response = _service.ConsultarPorId(fornecedor.Id);
@@ -189,7 +189,7 @@ namespace CotiProjetoFinal.Tests.Services
         {
             // Arrange
             var id = Guid.NewGuid();
-            _fornecedorRepository.ObterPorId(id).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorId(id).Returns((Fornecedor?)null);
 
             // Act
             var response = _service.ConsultarPorId(id);

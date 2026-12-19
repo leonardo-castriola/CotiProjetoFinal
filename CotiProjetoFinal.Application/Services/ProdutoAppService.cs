@@ -1,29 +1,29 @@
 ﻿using CotiProjetoFinal.Application.DTOs.Produtos;
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Domain.Entities;
-using CotiProjetoFinal.Domain.Interfaces.Repositories;
+using CotiProjetoFinal.Domain.Interfaces.Services;
 
 namespace CotiProjetoFinal.Application.Services
 {
     public class ProdutoAppService : IProdutoAppService
     {
-        private readonly IProdutoRepository _produtoRepository;
-        private readonly IFornecedorRepository _fornecedorRepository;
+        private readonly IProdutoDomainService _produtoDomainService;
+        private readonly IFornecedorDomainService _fornecedorDomainService;
         private readonly IMessageProducer _messageProducer;
 
         public ProdutoAppService(
-            IProdutoRepository produtoRepository,
-            IFornecedorRepository fornecedorRepository,
+            IProdutoDomainService produtoDomainService,
+            IFornecedorDomainService fornecedorDomainService,
             IMessageProducer messageProducer)
         {
-            _produtoRepository = produtoRepository;
-            _fornecedorRepository = fornecedorRepository;
+            _produtoDomainService = produtoDomainService;
+            _fornecedorDomainService = fornecedorDomainService;
             _messageProducer = messageProducer;
         }
 
         public async Task<ProdutoResponse> CadastrarAsync(CriarProdutoRequest request, CancellationToken cancellationToken = default)
         {
-            var fornecedor = _fornecedorRepository.ObterPorId(request.FornecedorId)
+            var fornecedor = _fornecedorDomainService.ConsultarPorId(request.FornecedorId)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
 
             var produto = new Produto
@@ -35,7 +35,7 @@ namespace CotiProjetoFinal.Application.Services
                 FornecedorId = request.FornecedorId
             };
 
-            _produtoRepository.Adicionar(produto);
+            _produtoDomainService.Cadastrar(produto);
 
             var response = new ProdutoResponse
             {
@@ -54,10 +54,10 @@ namespace CotiProjetoFinal.Application.Services
 
         public ProdutoResponse? Atualizar(AtualizarProdutoRequest request)
         {
-            var produto = _produtoRepository.ObterPorId(request.Id);
+            var produto = _produtoDomainService.ConsultarPorId(request.Id);
             if (produto is null) return null;
 
-            var fornecedor = _fornecedorRepository.ObterPorId(request.FornecedorId)
+            var fornecedor = _fornecedorDomainService.ConsultarPorId(request.FornecedorId)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
 
             produto.Nome = request.Nome.Trim();
@@ -65,7 +65,7 @@ namespace CotiProjetoFinal.Application.Services
             produto.Quantidade = request.Quantidade;
             produto.FornecedorId = request.FornecedorId;
 
-            _produtoRepository.Atualizar(produto);
+            _produtoDomainService.Atualizar(produto);
 
             return new ProdutoResponse
             {
@@ -80,16 +80,16 @@ namespace CotiProjetoFinal.Application.Services
 
         public bool Excluir(Guid id)
         {
-            var produto = _produtoRepository.ObterPorId(id);
+            var produto = _produtoDomainService.ConsultarPorId(id);
             if (produto is null) return false;
 
-            _produtoRepository.Excluir(produto);
+            _produtoDomainService.Excluir(id);
             return true;
         }
 
         public List<ProdutoResponse> ConsultarTodos()
         {
-            return _produtoRepository.ObterTodos()
+            return _produtoDomainService.ConsultarTodos()
                 .Select(p => new ProdutoResponse
                 {
                     Id = p.Id,
@@ -104,7 +104,7 @@ namespace CotiProjetoFinal.Application.Services
 
         public ProdutoResponse? ConsultarPorId(Guid id)
         {
-            var produto = _produtoRepository.ObterPorId(id);
+            var produto = _produtoDomainService.ConsultarPorId(id);
             if (produto is null) return null;
 
             return new ProdutoResponse

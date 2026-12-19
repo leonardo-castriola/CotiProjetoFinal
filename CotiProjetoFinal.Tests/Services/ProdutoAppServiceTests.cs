@@ -3,7 +3,7 @@ using CotiProjetoFinal.Application.DTOs.Produtos;
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Application.Services;
 using CotiProjetoFinal.Domain.Entities;
-using CotiProjetoFinal.Domain.Interfaces.Repositories;
+using CotiProjetoFinal.Domain.Interfaces.Services;
 using FluentAssertions;
 using NSubstitute;
 
@@ -11,18 +11,18 @@ namespace CotiProjetoFinal.Tests.Services
 {
     public class ProdutoAppServiceTests
     {
-        private readonly IProdutoRepository _produtoRepository;
-        private readonly IFornecedorRepository _fornecedorRepository;
+        private readonly IProdutoDomainService _produtoDomainService;
+        private readonly IFornecedorDomainService _fornecedorDomainService;
         private readonly IMessageProducer _messageProducer;
         private readonly ProdutoAppService _service;
         private readonly Faker _faker;
 
         public ProdutoAppServiceTests()
         {
-            _produtoRepository = Substitute.For<IProdutoRepository>();
-            _fornecedorRepository = Substitute.For<IFornecedorRepository>();
+            _produtoDomainService = Substitute.For<IProdutoDomainService>();
+            _fornecedorDomainService = Substitute.For<IFornecedorDomainService>();
             _messageProducer = Substitute.For<IMessageProducer>();
-            _service = new ProdutoAppService(_produtoRepository, _fornecedorRepository, _messageProducer);
+            _service = new ProdutoAppService(_produtoDomainService, _fornecedorDomainService, _messageProducer);
             _faker = new Faker("pt_BR");
         }
 
@@ -42,7 +42,7 @@ namespace CotiProjetoFinal.Tests.Services
                 Quantidade = _faker.Random.Int(1, 50),
                 FornecedorId = fornecedor.Id
             };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
 
             // Act
             var response = await _service.CadastrarAsync(request);
@@ -51,7 +51,7 @@ namespace CotiProjetoFinal.Tests.Services
             response.Should().NotBeNull();
             response.Id.Should().NotBeEmpty();
             response.NomeFornecedor.Should().Be(fornecedor.Nome);
-            _produtoRepository.Received(1).Adicionar(Arg.Is<Produto>(p => p.FornecedorId == fornecedor.Id));
+            _produtoDomainService.Received(1).Cadastrar(Arg.Is<Produto>(p => p.FornecedorId == fornecedor.Id));
             await _messageProducer.Received(1).PublicarProdutoCadastradoAsync(
                 Arg.Is<ProdutoResponse>(p => p.Id == response.Id),
                 Arg.Any<CancellationToken>());
@@ -68,7 +68,7 @@ namespace CotiProjetoFinal.Tests.Services
                 Quantidade = 5,
                 FornecedorId = Guid.NewGuid()
             };
-            _fornecedorRepository.ObterPorId(request.FornecedorId).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorId(request.FornecedorId).Returns((Fornecedor?)null);
 
             // Act
             Func<Task> acao = () => _service.CadastrarAsync(request);
@@ -76,7 +76,7 @@ namespace CotiProjetoFinal.Tests.Services
             // Assert
             await acao.Should().ThrowAsync<KeyNotFoundException>()
                 .WithMessage("*Fornecedor*");
-            _produtoRepository.DidNotReceive().Adicionar(Arg.Any<Produto>());
+            _produtoDomainService.DidNotReceive().Cadastrar(Arg.Any<Produto>());
             await _messageProducer.DidNotReceive().PublicarProdutoCadastradoAsync(
                 Arg.Any<ProdutoResponse>(),
                 Arg.Any<CancellationToken>());
@@ -107,8 +107,8 @@ namespace CotiProjetoFinal.Tests.Services
                 Quantidade = 10,
                 FornecedorId = fornecedor.Id
             };
-            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
+            _produtoDomainService.ConsultarPorId(produto.Id).Returns(produto);
+            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
 
             // Act
             var response = _service.Atualizar(request);
@@ -123,7 +123,7 @@ namespace CotiProjetoFinal.Tests.Services
                 request.FornecedorId,
                 NomeFornecedor = fornecedor.Nome
             });
-            _produtoRepository.Received(1).Atualizar(Arg.Is<Produto>(p =>
+            _produtoDomainService.Received(1).Atualizar(Arg.Is<Produto>(p =>
                 p.Id == produto.Id &&
                 p.Nome == request.Nome.Trim() &&
                 p.Preco == request.Preco &&
@@ -142,14 +142,14 @@ namespace CotiProjetoFinal.Tests.Services
                 Quantidade = 3,
                 FornecedorId = Guid.NewGuid()
             };
-            _produtoRepository.ObterPorId(request.Id).Returns((Produto?)null);
+            _produtoDomainService.ConsultarPorId(request.Id).Returns((Produto?)null);
 
             // Act
             var response = _service.Atualizar(request);
 
             // Assert
             response.Should().BeNull();
-            _produtoRepository.DidNotReceive().Atualizar(Arg.Any<Produto>());
+            _produtoDomainService.DidNotReceive().Atualizar(Arg.Any<Produto>());
         }
 
         [Fact]
@@ -172,8 +172,8 @@ namespace CotiProjetoFinal.Tests.Services
                 Quantidade = 4,
                 FornecedorId = Guid.NewGuid()
             };
-            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
-            _fornecedorRepository.ObterPorId(request.FornecedorId).Returns((Fornecedor?)null);
+            _produtoDomainService.ConsultarPorId(produto.Id).Returns(produto);
+            _fornecedorDomainService.ConsultarPorId(request.FornecedorId).Returns((Fornecedor?)null);
 
             // Act
             Action acao = () => _service.Atualizar(request);
@@ -181,7 +181,7 @@ namespace CotiProjetoFinal.Tests.Services
             // Assert
             acao.Should().Throw<KeyNotFoundException>()
                 .WithMessage("*Fornecedor*");
-            _produtoRepository.DidNotReceive().Atualizar(Arg.Any<Produto>());
+            _produtoDomainService.DidNotReceive().Atualizar(Arg.Any<Produto>());
         }
 
         [Fact]
@@ -196,14 +196,14 @@ namespace CotiProjetoFinal.Tests.Services
                 Quantidade = 1,
                 FornecedorId = Guid.NewGuid()
             };
-            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
+            _produtoDomainService.ConsultarPorId(produto.Id).Returns(produto);
 
             // Act
             var resultado = _service.Excluir(produto.Id);
 
             // Assert
             resultado.Should().BeTrue();
-            _produtoRepository.Received(1).Excluir(produto);
+            _produtoDomainService.Received(1).Excluir(produto.Id);
         }
 
         [Fact]
@@ -211,14 +211,14 @@ namespace CotiProjetoFinal.Tests.Services
         {
             // Arrange
             var id = Guid.NewGuid();
-            _produtoRepository.ObterPorId(id).Returns((Produto?)null);
+            _produtoDomainService.ConsultarPorId(id).Returns((Produto?)null);
 
             // Act
             var resultado = _service.Excluir(id);
 
             // Assert
             resultado.Should().BeFalse();
-            _produtoRepository.DidNotReceive().Excluir(Arg.Any<Produto>());
+            _produtoDomainService.DidNotReceive().Excluir(Arg.Any<Guid>());
         }
 
         [Fact]
@@ -247,7 +247,7 @@ namespace CotiProjetoFinal.Tests.Services
                     Fornecedor = fornecedor
                 }
             };
-            _produtoRepository.ObterTodos().Returns(produtos);
+            _produtoDomainService.ConsultarTodos().Returns(produtos);
 
             // Act
             var response = _service.ConsultarTodos();
@@ -279,7 +279,7 @@ namespace CotiProjetoFinal.Tests.Services
                 FornecedorId = fornecedor.Id,
                 Fornecedor = fornecedor
             };
-            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
+            _produtoDomainService.ConsultarPorId(produto.Id).Returns(produto);
 
             // Act
             var response = _service.ConsultarPorId(produto.Id);
@@ -301,7 +301,7 @@ namespace CotiProjetoFinal.Tests.Services
         {
             // Arrange
             var id = Guid.NewGuid();
-            _produtoRepository.ObterPorId(id).Returns((Produto?)null);
+            _produtoDomainService.ConsultarPorId(id).Returns((Produto?)null);
 
             // Act
             var response = _service.ConsultarPorId(id);

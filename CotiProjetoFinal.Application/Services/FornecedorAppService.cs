@@ -1,17 +1,17 @@
 ﻿using CotiProjetoFinal.Application.DTOs.Fornecedores;
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Domain.Entities;
-using CotiProjetoFinal.Domain.Interfaces.Repositories;
+using CotiProjetoFinal.Domain.Interfaces.Services;
 
 namespace CotiProjetoFinal.Application.Services
 {
     public class FornecedorAppService : IFornecedorAppService
     {
-        private readonly IFornecedorRepository _fornecedorRepository;
+        private readonly IFornecedorDomainService _fornecedorDomainService;
 
-        public FornecedorAppService(IFornecedorRepository fornecedorRepository)
+        public FornecedorAppService(IFornecedorDomainService fornecedorDomainService)
         {
-            _fornecedorRepository = fornecedorRepository;
+            _fornecedorDomainService = fornecedorDomainService;
         }
 
         public FornecedorResponse Cadastrar(CriarFornecedorRequest request)
@@ -22,7 +22,7 @@ namespace CotiProjetoFinal.Application.Services
                 Nome = request.Nome.Trim()
             };
 
-            _fornecedorRepository.Adicionar(fornecedor);
+            _fornecedorDomainService.Cadastrar(fornecedor);
 
             return new FornecedorResponse
             {
@@ -33,11 +33,11 @@ namespace CotiProjetoFinal.Application.Services
 
         public FornecedorResponse? Atualizar(AtualizarFornecedorRequest request)
         {
-            var fornecedor = _fornecedorRepository.ObterPorId(request.Id);
+            var fornecedor = _fornecedorDomainService.ConsultarPorId(request.Id);
             if (fornecedor is null) return null;
 
             fornecedor.Nome = request.Nome.Trim();
-            _fornecedorRepository.Atualizar(fornecedor);
+            _fornecedorDomainService.Atualizar(fornecedor);
 
             return new FornecedorResponse
             {
@@ -48,19 +48,16 @@ namespace CotiProjetoFinal.Application.Services
 
         public bool Excluir(Guid id)
         {
-            var fornecedor = _fornecedorRepository.ObterPorId(id);
+            var fornecedor = _fornecedorDomainService.ConsultarPorId(id);
             if (fornecedor is null) return false;
 
-            if (_fornecedorRepository.PossuiProdutos(id))
-                throw new InvalidOperationException("Não é possível excluir um fornecedor que possui produtos vinculados.");
-
-            _fornecedorRepository.Excluir(fornecedor);
+            _fornecedorDomainService.Excluir(id);
             return true;
         }
 
         public List<FornecedorResponse> ConsultarTodos()
         {
-            return _fornecedorRepository.ObterTodos()
+            return _fornecedorDomainService.ConsultarTodos()
                 .Select(f => new FornecedorResponse
                 {
                     Id = f.Id,
@@ -71,7 +68,7 @@ namespace CotiProjetoFinal.Application.Services
 
         public FornecedorResponse? ConsultarPorId(Guid id)
         {
-            var fornecedor = _fornecedorRepository.ObterPorId(id);
+            var fornecedor = _fornecedorDomainService.ConsultarPorId(id);
             if (fornecedor is null) return null;
 
             return new FornecedorResponse
