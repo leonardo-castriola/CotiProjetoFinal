@@ -100,7 +100,7 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Implementação da camada `Domain` (`Fornecedor`, `Produto`, repositórios e serviços de domínio)
 - [x] Implementação da camada `Infrastructure` (SQL Server, `DataContext`, `Mappings`, `Repositories` e `Migrations`)
 - [x] Implementação das camadas `Application` e `API` (DTOs, Services, Controllers, Swagger, DI e CORS)
-- [x] Integração de mensageria (RabbitMQ), envio de e-mail (SMTP) e logs (MongoDB)
+- [x] Integração de mensageria (RabbitMQ com conexão Singleton, DLQ e suporte a CloudAMQP), envio de e-mail (SMTP) e logs (MongoDB)
 - [x] Frontend em Blazor (CRUD de Fornecedores e Produtos)
 - [x] Testes automatizados (`FornecedorAppServiceTests` e `ProdutoAppServiceTests` com xUnit, FluentAssertions, Bogus e NSubstitute)
 - [ ] Deploy em nuvem
