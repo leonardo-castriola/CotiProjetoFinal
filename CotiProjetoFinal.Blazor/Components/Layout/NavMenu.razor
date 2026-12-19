@@ -1,28 +1,40 @@
 ﻿<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">CotiProjetoFinal.Blazor</a>
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold" href="">
+            <span class="brand-badge">
+                <i class="bi bi-boxes"></i>
+            </span>
+            <span>CotiProjetoFinal</span>
+        </a>
     </div>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<input type="checkbox" title="Menu de navegação" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
+    <nav class="nav flex-column px-2 pt-3">
+        <div class="nav-section-label px-3 mb-2">PRINCIPAL</div>
+
+        <div class="nav-item">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                <i class="bi bi-grid-1x2-fill nav-icon" aria-hidden="true"></i>
+                <span>Dashboard</span>
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
+        <div class="nav-section-label px-3 mt-3 mb-2">CADASTROS</div>
+
+        <div class="nav-item">
             <NavLink class="nav-link" href="fornecedores">
-                <span class="bi bi-building" aria-hidden="true"></span> Fornecedores
+                <i class="bi bi-building nav-icon" aria-hidden="true"></i>
+                <span>Fornecedores</span>
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
+        <div class="nav-item">
             <NavLink class="nav-link" href="produtos">
-                <span class="bi bi-box-seam" aria-hidden="true"></span> Produtos
+                <i class="bi bi-box-seam nav-icon" aria-hidden="true"></i>
+                <span>Produtos</span>
             </NavLink>
         </div>
     </nav>

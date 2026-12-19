@@ -4,46 +4,128 @@
 @inject FornecedorApiService FornecedorService
 @inject NavigationManager Navigation
 
-<h3>Editar Fornecedor</h3>
+<PageTitle>Editar Fornecedor — CotiProjetoFinal</PageTitle>
 
-@if (model is null)
-{
-    <p><em>Carregando...</em></p>
-}
-else
-{
-    <EditForm Model="model" OnValidSubmit="Atualizar">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
+<div class="mb-3">
+    <a href="/fornecedores" class="text-decoration-none small text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Voltar para Fornecedores
+    </a>
+</div>
 
-        <div class="mb-3">
-            <label class="form-label">Nome</label>
-            <InputText class="form-control" @bind-Value="model.Nome" />
+<div class="app-card form-card p-4">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <span class="kpi-icon kpi-icon-indigo">
+            <i class="bi bi-pencil-square"></i>
+        </span>
+        <div>
+            <h3 class="mb-0 fs-4">Editar Fornecedor</h3>
+            <p class="page-subtitle">Atualize as informações cadastrais do fornecedor.</p>
         </div>
+    </div>
 
-        <button type="submit" class="btn btn-success me-2">Salvar Alterações</button>
-        <a href="/fornecedores" class="btn btn-secondary">Voltar</a>
-    </EditForm>
-}
+    @if (carregando)
+    {
+        <div class="py-4 text-center text-muted">
+            <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+            Carregando dados...
+        </div>
+    }
+    else if (model is null)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-2 rounded-3">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Fornecedor não encontrado.</span>
+        </div>
+        <a href="/fornecedores" class="btn btn-light border mt-2">Voltar</a>
+    }
+    else
+    {
+        <EditForm Model="model" OnValidSubmit="AtualizarAsync">
+            <DataAnnotationsValidator />
+
+            <div class="mb-4">
+                <label class="form-label">Nome do Fornecedor</label>
+                <InputText class="form-control" @bind-Value="model.Nome" />
+                <ValidationMessage For="() => model.Nome" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(erro))
+            {
+                <div class="alert alert-danger d-flex align-items-center gap-2 rounded-3 mb-3">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <span>@erro</span>
+                </div>
+            }
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4" disabled="@salvando">
+                    @if (salvando)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-check-lg me-1"></i>
+                    }
+                    Salvar Alterações
+                </button>
+                <a href="/fornecedores" class="btn btn-light border">Cancelar</a>
+            </div>
+        </EditForm>
+    }
+</div>
 
 @code {
     [Parameter]
     public Guid Id { get; set; }
 
     private FornecedorModel? model;
+    private bool carregando = true;
+    private bool salvando;
+    private string? erro;
 
     protected override async Task OnInitializedAsync()
     {
-        model = await FornecedorService.ObterPorIdAsync(Id);
+        try
+        {
+            model = await FornecedorService.ObterPorIdAsync(Id);
+        }
+        catch
+        {
+            erro = "Erro ao carregar dados do fornecedor.";
+        }
+        finally
+        {
+            carregando = false;
+        }
     }
 
-    private async Task Atualizar()
+    private async Task AtualizarAsync()
     {
         if (model is null) return;
-        var ok = await FornecedorService.AtualizarAsync(model);
-        if (ok)
+
+        erro = null;
+        salvando = true;
+
+        try
         {
-            Navigation.NavigateTo("/fornecedores");
+            var ok = await FornecedorService.AtualizarAsync(model);
+            if (ok)
+            {
+                Navigation.NavigateTo("/fornecedores?atualizado=true");
+            }
+            else
+            {
+                erro = "Não foi possível atualizar o fornecedor.";
+            }
+        }
+        catch
+        {
+            erro = "Erro de comunicação com a API.";
+        }
+        finally
+        {
+            salvando = false;
         }
     }
 }

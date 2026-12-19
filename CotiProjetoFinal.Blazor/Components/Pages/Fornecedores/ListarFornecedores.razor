@@ -3,65 +3,227 @@
 @using CotiProjetoFinal.Blazor.Services
 @inject FornecedorApiService FornecedorService
 
-<h3>Fornecedores</h3>
+<PageTitle>Fornecedores — CotiProjetoFinal</PageTitle>
 
-<a class="btn btn-primary mb-3" href="/fornecedores/cadastrar">Novo Fornecedor</a>
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">Fornecedores</h2>
+        <p class="page-subtitle">Gerencie os fornecedores cadastrados na plataforma.</p>
+    </div>
+    <a class="btn btn-primary" href="/fornecedores/cadastrar">
+        <i class="bi bi-plus-lg me-1"></i> Novo Fornecedor
+    </a>
+</div>
 
-@if (!string.IsNullOrEmpty(mensagem))
+<div class="app-card overflow-hidden">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 px-4 py-3 border-bottom">
+        <div class="search-box">
+            <i class="bi bi-search search-icon"></i>
+            <input type="text"
+                   class="form-control form-control-sm"
+                   placeholder="Buscar fornecedor por nome..."
+                   @bind="termoBusca"
+                   @bind:event="oninput" />
+        </div>
+        @if (fornecedores is not null)
+        {
+            <span class="badge rounded-pill bg-light text-secondary border px-3 py-2">
+                @FornecedoresFiltrados.Count() de @fornecedores.Count registro(s)
+            </span>
+        }
+    </div>
+
+    @if (fornecedores is null)
+    {
+        <div class="p-5 text-center text-muted">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div>Carregando fornecedores...</div>
+        </div>
+    }
+    else if (!fornecedores.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-building"></i>
+            </div>
+            <h5 class="mb-1">Nenhum fornecedor cadastrado</h5>
+            <p class="text-muted mb-3">Comece cadastrando o primeiro fornecedor para vincular produtos.</p>
+            <a href="/fornecedores/cadastrar" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Cadastrar Fornecedor
+            </a>
+        </div>
+    }
+    else if (!FornecedoresFiltrados.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-search"></i>
+            </div>
+            <h5 class="mb-1">Nenhum resultado encontrado</h5>
+            <p class="text-muted mb-0">Nenhum fornecedor corresponde à busca "<strong>@termoBusca</strong>".</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table app-table">
+                <thead>
+                    <tr>
+                        <th>Fornecedor</th>
+                        <th class="text-end" style="width: 200px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in FornecedoresFiltrados)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="kpi-icon kpi-icon-indigo" style="width: 34px; height: 34px; font-size: 0.95rem; border-radius: 9px;">
+                                        <i class="bi bi-building"></i>
+                                    </span>
+                                    <span class="fw-medium">@item.Nome</span>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary me-1" href="/fornecedores/editar/@item.Id" title="Editar">
+                                    <i class="bi bi-pencil me-1"></i>Editar
+                                </a>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => SolicitarExclusao(item)" title="Excluir">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (fornecedorParaExcluir is not null)
 {
-    <div class="alert alert-info">@mensagem</div>
+    <div class="app-modal-backdrop" @onclick="CancelarExclusao">
+        <div class="app-modal" @onclick:stopPropagation="true">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="kpi-icon kpi-icon-rose">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </span>
+                <div>
+                    <h5 class="mb-0">Excluir fornecedor</h5>
+                    <small class="text-muted">Esta ação não pode ser desfeita.</small>
+                </div>
+            </div>
+            <p class="text-muted mb-4">
+                Deseja realmente excluir o fornecedor <strong>@fornecedorParaExcluir.Nome</strong>?
+            </p>
+            <div class="d-flex justify-content-end gap-2">
+                <button class="btn btn-light border" @onclick="CancelarExclusao" disabled="@excluindo">Cancelar</button>
+                <button class="btn btn-danger" @onclick="ConfirmarExclusaoAsync" disabled="@excluindo">
+                    @if (excluindo)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                    }
+                    Confirmar Exclusão
+                </button>
+            </div>
+        </div>
+    </div>
 }
 
-@if (fornecedores is null)
+@if (!string.IsNullOrEmpty(toastMensagem))
 {
-    <p><em>Carregando...</em></p>
-}
-else if (!fornecedores.Any())
-{
-    <p>Nenhum fornecedor cadastrado.</p>
-}
-else
-{
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Nome</th>
-                <th style="width: 180px;">Ações</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in fornecedores)
-            {
-                <tr>
-                    <td>@item.Nome</td>
-                    <td>
-                        <a class="btn btn-sm btn-warning me-2" href="/fornecedores/editar/@item.Id">Editar</a>
-                        <button class="btn btn-sm btn-danger" @onclick="() => Excluir(item.Id)">Excluir</button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="app-toast-container">
+        <div class="app-toast @(toastErro ? "app-toast-error" : "app-toast-success")">
+            <i class="bi @(toastErro ? "bi-x-circle-fill text-danger" : "bi-check-circle-fill text-success") fs-5"></i>
+            <div class="flex-grow-1 small">@toastMensagem</div>
+            <button type="button" class="btn-close btn-close-white btn-sm" @onclick="FecharToast"></button>
+        </div>
+    </div>
 }
 
 @code {
+    [SupplyParameterFromQuery]
+    public bool Cadastrado { get; set; }
+
+    [SupplyParameterFromQuery]
+    public bool Atualizado { get; set; }
+
     private List<FornecedorModel>? fornecedores;
-    private string? mensagem;
+    private string termoBusca = string.Empty;
+    private FornecedorModel? fornecedorParaExcluir;
+    private bool excluindo;
+    private string? toastMensagem;
+    private bool toastErro;
+
+    private IEnumerable<FornecedorModel> FornecedoresFiltrados =>
+        fornecedores is null
+            ? []
+            : string.IsNullOrWhiteSpace(termoBusca)
+                ? fornecedores
+                : fornecedores.Where(f => f.Nome.Contains(termoBusca, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
+        if (Cadastrado)
+            MostrarToast("Fornecedor cadastrado com sucesso!", false);
+        else if (Atualizado)
+            MostrarToast("Fornecedor atualizado com sucesso!", false);
+
         await CarregarAsync();
     }
 
     private async Task CarregarAsync()
     {
-        fornecedores = await FornecedorService.ListarTodosAsync();
+        try
+        {
+            fornecedores = await FornecedorService.ListarTodosAsync();
+        }
+        catch
+        {
+            fornecedores = [];
+            MostrarToast("Erro ao carregar fornecedores. Verifique se a API está em execução.", true);
+        }
     }
 
-    private async Task Excluir(Guid id)
+    private void SolicitarExclusao(FornecedorModel item) => fornecedorParaExcluir = item;
+
+    private void CancelarExclusao() => fornecedorParaExcluir = null;
+
+    private async Task ConfirmarExclusaoAsync()
     {
-        var sucesso = await FornecedorService.ExcluirAsync(id);
-        mensagem = sucesso ? "Fornecedor excluído com sucesso." : "Erro ao excluir fornecedor (verifique se há produtos vinculados).";
-        await CarregarAsync();
+        if (fornecedorParaExcluir is null) return;
+
+        excluindo = true;
+        try
+        {
+            var sucesso = await FornecedorService.ExcluirAsync(fornecedorParaExcluir.Id);
+            if (sucesso)
+            {
+                MostrarToast($"Fornecedor \"{fornecedorParaExcluir.Nome}\" excluído com sucesso.", false);
+                await CarregarAsync();
+            }
+            else
+            {
+                MostrarToast("Não foi possível excluir: verifique se há produtos vinculados a este fornecedor.", true);
+            }
+        }
+        catch
+        {
+            MostrarToast("Erro de comunicação ao tentar excluir o fornecedor.", true);
+        }
+        finally
+        {
+            excluindo = false;
+            fornecedorParaExcluir = null;
+        }
     }
+
+    private void MostrarToast(string mensagem, bool erro)
+    {
+        toastMensagem = mensagem;
+        toastErro = erro;
+    }
+
+    private void FecharToast() => toastMensagem = null;
 }

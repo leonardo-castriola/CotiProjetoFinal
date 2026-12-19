@@ -2,70 +2,191 @@
 @using CotiProjetoFinal.Blazor.Models
 @using CotiProjetoFinal.Blazor.Services
 @inject ProdutoApiService ProdutoService
-@inject NavigationManager Navigation
 
-<PageTitle>Produtos</PageTitle>
+<PageTitle>Produtos — CotiProjetoFinal</PageTitle>
 
-<h3>Produtos</h3>
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">Produtos</h2>
+        <p class="page-subtitle">Catálogo de produtos vinculados aos fornecedores com notificação assíncrona.</p>
+    </div>
+    <a class="btn btn-primary" href="/produtos/cadastrar">
+        <i class="bi bi-plus-lg me-1"></i> Novo Produto
+    </a>
+</div>
 
-<a class="btn btn-primary mb-3" href="/produtos/cadastrar">Novo Produto</a>
+<div class="app-card overflow-hidden">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 px-4 py-3 border-bottom">
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+            <div class="search-box">
+                <i class="bi bi-search search-icon"></i>
+                <input type="text"
+                       class="form-control form-control-sm"
+                       placeholder="Buscar por produto ou fornecedor..."
+                       @bind="termoBusca"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+        @if (produtos is not null)
+        {
+            <span class="badge rounded-pill bg-light text-secondary border px-3 py-2">
+                @ProdutosFiltrados.Count() de @produtos.Count produto(s)
+            </span>
+        }
+    </div>
 
-@if (!string.IsNullOrEmpty(mensagem))
+    @if (produtos is null)
+    {
+        <div class="p-5 text-center text-muted">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div>Carregando produtos...</div>
+        </div>
+    }
+    else if (!produtos.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <h5 class="mb-1">Nenhum produto cadastrado</h5>
+            <p class="text-muted mb-3">Cadastre seu primeiro produto para testar o fluxo completo com RabbitMQ e MongoDB.</p>
+            <a href="/produtos/cadastrar" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Cadastrar Produto
+            </a>
+        </div>
+    }
+    else if (!ProdutosFiltrados.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-search"></i>
+            </div>
+            <h5 class="mb-1">Nenhum resultado encontrado</h5>
+            <p class="text-muted mb-0">Nenhum produto corresponde à busca "<strong>@termoBusca</strong>".</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table app-table">
+                <thead>
+                    <tr>
+                        <th>Produto</th>
+                        <th>Fornecedor</th>
+                        <th>Preço</th>
+                        <th>Estoque</th>
+                        <th class="text-end" style="width: 200px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ProdutosFiltrados)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="kpi-icon kpi-icon-emerald" style="width: 34px; height: 34px; font-size: 0.95rem; border-radius: 9px;">
+                                        <i class="bi bi-box-seam"></i>
+                                    </span>
+                                    <span class="fw-medium">@item.Nome</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill bg-light text-dark border fw-medium px-3 py-2">
+                                    <i class="bi bi-building me-1 text-muted"></i>@item.NomeFornecedor
+                                </span>
+                            </td>
+                            <td class="fw-semibold">@item.Preco.ToString("C")</td>
+                            <td>
+                                <span class="badge rounded-pill px-3 py-2 @ObterClasseBadgeEstoque(item.Quantidade)">
+                                    @item.Quantidade un.
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary me-1" href="/produtos/editar/@item.Id" title="Editar">
+                                    <i class="bi bi-pencil me-1"></i>Editar
+                                </a>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => SolicitarExclusao(item)" title="Excluir">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (produtoParaExcluir is not null)
 {
-    <div class="alert alert-info">@mensagem</div>
+    <div class="app-modal-backdrop" @onclick="CancelarExclusao">
+        <div class="app-modal" @onclick:stopPropagation="true">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="kpi-icon kpi-icon-rose">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </span>
+                <div>
+                    <h5 class="mb-0">Excluir produto</h5>
+                    <small class="text-muted">Esta ação não pode ser desfeita.</small>
+                </div>
+            </div>
+            <p class="text-muted mb-4">
+                Deseja realmente excluir o produto <strong>@produtoParaExcluir.Nome</strong>?
+            </p>
+            <div class="d-flex justify-content-end gap-2">
+                <button class="btn btn-light border" @onclick="CancelarExclusao" disabled="@excluindo">Cancelar</button>
+                <button class="btn btn-danger" @onclick="ConfirmarExclusaoAsync" disabled="@excluindo">
+                    @if (excluindo)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                    }
+                    Confirmar Exclusão
+                </button>
+            </div>
+        </div>
+    </div>
 }
 
-@if (produtos is null)
+@if (!string.IsNullOrEmpty(toastMensagem))
 {
-    <p><em>Carregando...</em></p>
-}
-else if (!produtos.Any())
-{
-    <p>Nenhum produto cadastrado.</p>
-}
-else
-{
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Nome</th>
-                <th>Preço</th>
-                <th>Quantidade</th>
-                <th>Fornecedor</th>
-                <th style="width: 180px;">Ações</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in produtos)
-            {
-                <tr>
-                    <td>@item.Nome</td>
-                    <td>@item.Preco.ToString("C")</td>
-                    <td>@item.Quantidade</td>
-                    <td>@item.NomeFornecedor</td>
-                    <td>
-                        <a class="btn btn-sm btn-warning me-2" href="/produtos/editar/@item.Id">Editar</a>
-                        <button class="btn btn-sm btn-danger" @onclick="() => Excluir(item.Id)">Excluir</button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="app-toast-container">
+        <div class="app-toast @(toastErro ? "app-toast-error" : "app-toast-success")">
+            <i class="bi @(toastErro ? "bi-x-circle-fill text-danger" : "bi-check-circle-fill text-success") fs-5"></i>
+            <div class="flex-grow-1 small">@toastMensagem</div>
+            <button type="button" class="btn-close btn-close-white btn-sm" @onclick="FecharToast"></button>
+        </div>
+    </div>
 }
 
 @code {
     [SupplyParameterFromQuery]
     public bool Cadastrado { get; set; }
 
+    [SupplyParameterFromQuery]
+    public bool Atualizado { get; set; }
+
     private List<ProdutoModel>? produtos;
-    private string? mensagem;
+    private string termoBusca = string.Empty;
+    private ProdutoModel? produtoParaExcluir;
+    private bool excluindo;
+    private string? toastMensagem;
+    private bool toastErro;
+
+    private IEnumerable<ProdutoModel> ProdutosFiltrados =>
+        produtos is null
+            ? []
+            : string.IsNullOrWhiteSpace(termoBusca)
+                ? produtos
+                : produtos.Where(p =>
+                    p.Nome.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
+                    (p.NomeFornecedor?.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ?? false));
 
     protected override async Task OnInitializedAsync()
     {
         if (Cadastrado)
-        {
-            mensagem = "Produto cadastrado com sucesso! Notificação por e-mail enviada para a fila.";
-        }
+            MostrarToast("Produto cadastrado com sucesso! Notificação enviada para a fila RabbitMQ.", false);
+        else if (Atualizado)
+            MostrarToast("Produto atualizado com sucesso!", false);
 
         await CarregarAsync();
     }
@@ -79,14 +200,55 @@ else
         catch
         {
             produtos = [];
-            mensagem = "Erro ao carregar produtos. Verifique se a API está em execução.";
+            MostrarToast("Erro ao carregar produtos. Verifique se a API está em execução.", true);
         }
     }
 
-    private async Task Excluir(Guid id)
+    private static string ObterClasseBadgeEstoque(int quantidade) => quantidade switch
     {
-        var sucesso = await ProdutoService.ExcluirAsync(id);
-        mensagem = sucesso ? "Produto excluído com sucesso." : "Erro ao excluir produto.";
-        await CarregarAsync();
+        0 => "bg-danger-subtle text-danger",
+        <= 5 => "bg-warning-subtle text-warning-emphasis",
+        _ => "bg-success-subtle text-success"
+    };
+
+    private void SolicitarExclusao(ProdutoModel item) => produtoParaExcluir = item;
+
+    private void CancelarExclusao() => produtoParaExcluir = null;
+
+    private async Task ConfirmarExclusaoAsync()
+    {
+        if (produtoParaExcluir is null) return;
+
+        excluindo = true;
+        try
+        {
+            var sucesso = await ProdutoService.ExcluirAsync(produtoParaExcluir.Id);
+            if (sucesso)
+            {
+                MostrarToast($"Produto \"{produtoParaExcluir.Nome}\" excluído com sucesso.", false);
+                await CarregarAsync();
+            }
+            else
+            {
+                MostrarToast("Não foi possível excluir o produto.", true);
+            }
+        }
+        catch
+        {
+            MostrarToast("Erro de comunicação ao tentar excluir o produto.", true);
+        }
+        finally
+        {
+            excluindo = false;
+            produtoParaExcluir = null;
+        }
     }
+
+    private void MostrarToast(string mensagem, bool erro)
+    {
+        toastMensagem = mensagem;
+        toastErro = erro;
+    }
+
+    private void FecharToast() => toastMensagem = null;
 }

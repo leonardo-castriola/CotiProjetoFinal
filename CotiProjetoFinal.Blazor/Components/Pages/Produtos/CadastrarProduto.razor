@@ -5,52 +5,99 @@
 @inject FornecedorApiService FornecedorService
 @inject NavigationManager Navigation
 
-<PageTitle>Cadastrar Produto</PageTitle>
+<PageTitle>Novo Produto — CotiProjetoFinal</PageTitle>
 
-<h3>Cadastrar Produto</h3>
+<div class="mb-3">
+    <a href="/produtos" class="text-decoration-none small text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Voltar para Produtos
+    </a>
+</div>
 
-<EditForm Model="model" OnValidSubmit="Salvar">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
-
-    <div class="mb-3">
-        <label class="form-label">Nome</label>
-        <InputText class="form-control" @bind-Value="model.Nome" />
+<div class="app-card form-card p-4">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <span class="kpi-icon kpi-icon-emerald">
+            <i class="bi bi-box-seam"></i>
+        </span>
+        <div>
+            <h3 class="mb-0 fs-4">Novo Produto</h3>
+            <p class="page-subtitle">Ao salvar, uma notificação será enviada automaticamente via RabbitMQ.</p>
+        </div>
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">Preço</label>
-        <InputNumber class="form-control" @bind-Value="model.Preco" />
-    </div>
+    <EditForm Model="model" OnValidSubmit="SalvarAsync">
+        <DataAnnotationsValidator />
 
-    <div class="mb-3">
-        <label class="form-label">Quantidade</label>
-        <InputNumber class="form-control" @bind-Value="model.Quantidade" />
-    </div>
+        <div class="mb-3">
+            <label class="form-label">Nome do Produto</label>
+            <InputText class="form-control" placeholder="Ex.: Notebook Dell Inspiron 15" @bind-Value="model.Nome" />
+            <ValidationMessage For="() => model.Nome" />
+        </div>
 
-    <div class="mb-3">
-        <label class="form-label">Fornecedor</label>
-        <InputSelect class="form-select" @bind-Value="model.FornecedorId">
-            <option value="@Guid.Empty">-- Selecione --</option>
-            @foreach (var f in fornecedores)
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Preço</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted fw-semibold">R$</span>
+                    <InputNumber class="form-control" @bind-Value="model.Preco" />
+                </div>
+                <ValidationMessage For="() => model.Preco" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Quantidade em Estoque</label>
+                <InputNumber class="form-control" @bind-Value="model.Quantidade" />
+                <ValidationMessage For="() => model.Quantidade" />
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label">Fornecedor</label>
+            <InputSelect class="form-select" @bind-Value="model.FornecedorId">
+                <option value="@Guid.Empty">-- Selecione um fornecedor --</option>
+                @foreach (var f in fornecedores)
+                {
+                    <option value="@f.Id">@f.Nome</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => model.FornecedorId" />
+            @if (!fornecedores.Any() && !carregandoFornecedores)
             {
-                <option value="@f.Id">@f.Nome</option>
+                <div class="form-text text-warning-emphasis mt-1">
+                    Nenhum fornecedor cadastrado. <a href="/fornecedores/cadastrar">Cadastre um fornecedor primeiro</a>.
+                </div>
             }
-        </InputSelect>
-    </div>
+        </div>
 
-    <button type="submit" class="btn btn-success me-2">Salvar</button>
-    <a href="/produtos" class="btn btn-secondary">Cancelar</a>
-</EditForm>
+        @if (!string.IsNullOrEmpty(erro))
+        {
+            <div class="alert alert-danger d-flex align-items-center gap-2 rounded-3 mb-3">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <span>@erro</span>
+            </div>
+        }
 
-@if (!string.IsNullOrEmpty(erro))
-{
-    <div class="alert alert-danger mt-3">@erro</div>
-}
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4" disabled="@salvando">
+                @if (salvando)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                else
+                {
+                    <i class="bi bi-check-lg me-1"></i>
+                }
+                Salvar Produto
+            </button>
+            <a href="/produtos" class="btn btn-light border">Cancelar</a>
+        </div>
+    </EditForm>
+</div>
 
 @code {
     private ProdutoModel model = new();
     private List<FornecedorModel> fornecedores = [];
+    private bool carregandoFornecedores = true;
+    private bool salvando;
     private string? erro;
 
     protected override async Task OnInitializedAsync()
@@ -63,9 +110,13 @@
         {
             erro = "Erro ao carregar fornecedores. Verifique se a API está em execução.";
         }
+        finally
+        {
+            carregandoFornecedores = false;
+        }
     }
 
-    private async Task Salvar()
+    private async Task SalvarAsync()
     {
         erro = null;
 
@@ -75,14 +126,26 @@
             return;
         }
 
-        var ok = await ProdutoService.CadastrarAsync(model);
-        if (ok)
+        salvando = true;
+        try
         {
-            Navigation.NavigateTo("/produtos?cadastrado=true");
+            var ok = await ProdutoService.CadastrarAsync(model);
+            if (ok)
+            {
+                Navigation.NavigateTo("/produtos?cadastrado=true");
+            }
+            else
+            {
+                erro = "Não foi possível cadastrar o produto. Verifique os dados informados.";
+            }
         }
-        else
+        catch
         {
-            erro = "Não foi possível cadastrar o produto.";
+            erro = "Erro de comunicação com a API.";
+        }
+        finally
+        {
+            salvando = false;
         }
     }
 }
