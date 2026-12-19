@@ -1,0 +1,89 @@
+name: CI/CD — CotiProjetoFinal (Azure App Service)
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Testes (.NET 10)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependências
+        run: dotnet restore
+
+      - name: Compilar solução (Release)
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Executar testes unitários
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+      - name: Publicar API
+        run: dotnet publish CotiProjetoFinal.API/CotiProjetoFinal.API.csproj -c Release -o ./publish/api --no-build
+
+      - name: Publicar Blazor
+        run: dotnet publish CotiProjetoFinal.Blazor/CotiProjetoFinal.Blazor.csproj -c Release -o ./publish/blazor --no-build
+
+      - name: Upload artefato API
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-artifact
+          path: ./publish/api
+
+      - name: Upload artefato Blazor
+        uses: actions/upload-artifact@v4
+        with:
+          name: blazor-artifact
+          path: ./publish/blazor
+
+  deploy-api:
+    name: Deploy API para Azure App Service
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' && secrets.AZURE_API_PUBLISH_PROFILE != ''
+
+    steps:
+      - name: Download artefato API
+        uses: actions/download-artifact@v4
+        with:
+          name: api-artifact
+          path: ./publish/api
+
+      - name: Deploy API no Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_API_APP_NAME }}
+          publish-profile: ${{ secrets.AZURE_API_PUBLISH_PROFILE }}
+          package: ./publish/api
+
+  deploy-blazor:
+    name: Deploy Blazor para Azure App Service
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' && secrets.AZURE_BLAZOR_PUBLISH_PROFILE != ''
+
+    steps:
+      - name: Download artefato Blazor
+        uses: actions/download-artifact@v4
+        with:
+          name: blazor-artifact
+          path: ./publish/blazor
+
+      - name: Deploy Blazor no Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_BLAZOR_APP_NAME }}
+          publish-profile: ${{ secrets.AZURE_BLAZOR_PUBLISH_PROFILE }}
+          package: ./publish/blazor
