@@ -1,9 +1,11 @@
-﻿@page "/produtos/cadastrar"
+@page "/produtos/cadastrar"
 @using CotiProjetoFinal.Blazor.Models
 @using CotiProjetoFinal.Blazor.Services
 @inject ProdutoApiService ProdutoService
 @inject FornecedorApiService FornecedorService
 @inject NavigationManager Navigation
+
+<PageTitle>Cadastrar Produto</PageTitle>
 
 <h3>Cadastrar Produto</h3>
 
@@ -53,11 +55,20 @@
 
     protected override async Task OnInitializedAsync()
     {
-        fornecedores = await FornecedorService.ListarTodosAsync();
+        try
+        {
+            fornecedores = await FornecedorService.ListarTodosAsync();
+        }
+        catch
+        {
+            erro = "Erro ao carregar fornecedores. Verifique se a API está em execução.";
+        }
     }
 
     private async Task Salvar()
     {
+        erro = null;
+
         if (model.FornecedorId == Guid.Empty)
         {
             erro = "Selecione um fornecedor válido.";
@@ -67,7 +78,7 @@
         var ok = await ProdutoService.CadastrarAsync(model);
         if (ok)
         {
-            Navigation.NavigateTo("/produtos");
+            Navigation.NavigateTo("/produtos?cadastrado=true");
         }
         else
         {

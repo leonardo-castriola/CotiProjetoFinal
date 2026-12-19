@@ -1,6 +1,7 @@
 ﻿using CotiProjetoFinal.Application.DTOs.Fornecedores;
 using CotiProjetoFinal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CotiProjetoFinal.API.Controllers
 {
@@ -34,10 +35,21 @@ namespace CotiProjetoFinal.API.Controllers
         [HttpDelete("{id:guid}")]
         public IActionResult Delete(Guid id)
         {
-            var excluido = _fornecedorAppService.Excluir(id);
-            if (!excluido) return NotFound(new { mensagem = "Fornecedor não encontrado." });
+            try
+            {
+                var excluido = _fornecedorAppService.Excluir(id);
+                if (!excluido) return NotFound(new { mensagem = "Fornecedor não encontrado." });
 
-            return NoContent();
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { mensagem = ex.Message });
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new { mensagem = "Não é possível excluir um fornecedor que possui produtos vinculados." });
+            }
         }
 
         [HttpGet]

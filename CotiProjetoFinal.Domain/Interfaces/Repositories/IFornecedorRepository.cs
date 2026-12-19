@@ -9,5 +9,6 @@ namespace CotiProjetoFinal.Domain.Interfaces.Repositories
         void Excluir(Fornecedor fornecedor);
         List<Fornecedor> ObterTodos();
         Fornecedor? ObterPorId(Guid id);
+        bool PossuiProdutos(Guid fornecedorId);
     }
 }

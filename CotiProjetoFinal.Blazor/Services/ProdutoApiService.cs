@@ -19,7 +19,10 @@ namespace CotiProjetoFinal.Blazor.Services
 
         public async Task<ProdutoModel?> ObterPorIdAsync(Guid id)
         {
-            return await _http.GetFromJsonAsync<ProdutoModel>($"api/produtos/{id}");
+            var response = await _http.GetAsync($"api/produtos/{id}");
+            if (!response.IsSuccessStatusCode) return null;
+
+            return await response.Content.ReadFromJsonAsync<ProdutoModel>();
         }
 
         public async Task<bool> CadastrarAsync(ProdutoModel model)

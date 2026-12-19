@@ -51,6 +51,9 @@ namespace CotiProjetoFinal.Application.Services
             var fornecedor = _fornecedorRepository.ObterPorId(id);
             if (fornecedor is null) return false;
 
+            if (_fornecedorRepository.PossuiProdutos(id))
+                throw new InvalidOperationException("Não é possível excluir um fornecedor que possui produtos vinculados.");
+
             _fornecedorRepository.Excluir(fornecedor);
             return true;
         }

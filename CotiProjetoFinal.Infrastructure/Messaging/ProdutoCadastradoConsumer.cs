@@ -44,8 +44,26 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                 Password = _rabbitSettings.Password
             };
 
-            _connection = await factory.CreateConnectionAsync(stoppingToken);
-            _channel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    _connection = await factory.CreateConnectionAsync(stoppingToken);
+                    _channel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
+                    break;
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Não foi possível conectar ao RabbitMQ. Nova tentativa em 5 segundos...");
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                }
+            }
+
+            if (_channel is null) return;
 
             await _channel.QueueDeclareAsync(
                 queue: _rabbitSettings.QueueName,
@@ -82,7 +100,11 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Erro ao processar mensagem da fila.");
+                    _logger.LogError(ex, "Erro ao processar mensagem da fila. Mensagem descartada com BasicNack.");
+                    if (_channel is not null && _channel.IsOpen)
+                    {
+                        await _channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: stoppingToken);
+                    }
                 }
             };
 

@@ -1,0 +1,111 @@
+@page "/produtos/editar/{Id:guid}"
+@using CotiProjetoFinal.Blazor.Models
+@using CotiProjetoFinal.Blazor.Services
+@inject ProdutoApiService ProdutoService
+@inject FornecedorApiService FornecedorService
+@inject NavigationManager Navigation
+
+<PageTitle>Editar Produto</PageTitle>
+
+<h3>Editar Produto</h3>
+
+@if (carregando)
+{
+    <p><em>Carregando...</em></p>
+}
+else if (model is null)
+{
+    <div class="alert alert-warning">Produto não encontrado.</div>
+    <a href="/produtos" class="btn btn-secondary">Voltar</a>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="Atualizar">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Nome</label>
+            <InputText class="form-control" @bind-Value="model.Nome" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Preço</label>
+            <InputNumber class="form-control" @bind-Value="model.Preco" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Quantidade</label>
+            <InputNumber class="form-control" @bind-Value="model.Quantidade" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Fornecedor</label>
+            <InputSelect class="form-select" @bind-Value="model.FornecedorId">
+                <option value="@Guid.Empty">-- Selecione --</option>
+                @foreach (var f in fornecedores)
+                {
+                    <option value="@f.Id">@f.Nome</option>
+                }
+            </InputSelect>
+        </div>
+
+        <button type="submit" class="btn btn-success me-2">Salvar Alterações</button>
+        <a href="/produtos" class="btn btn-secondary">Voltar</a>
+    </EditForm>
+
+    @if (!string.IsNullOrEmpty(erro))
+    {
+        <div class="alert alert-danger mt-3">@erro</div>
+    }
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private ProdutoModel? model;
+    private List<FornecedorModel> fornecedores = [];
+    private bool carregando = true;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            fornecedores = await FornecedorService.ListarTodosAsync();
+            model = await ProdutoService.ObterPorIdAsync(Id);
+        }
+        catch
+        {
+            erro = "Erro ao carregar dados do produto. Verifique se a API está em execução.";
+        }
+        finally
+        {
+            carregando = false;
+        }
+    }
+
+    private async Task Atualizar()
+    {
+        if (model is null) return;
+
+        erro = null;
+
+        if (model.FornecedorId == Guid.Empty)
+        {
+            erro = "Selecione um fornecedor válido.";
+            return;
+        }
+
+        var ok = await ProdutoService.AtualizarAsync(model);
+        if (ok)
+        {
+            Navigation.NavigateTo("/produtos");
+        }
+        else
+        {
+            erro = "Não foi possível atualizar o produto.";
+        }
+    }
+}

@@ -1,7 +1,10 @@
-﻿@page "/produtos"
+@page "/produtos"
 @using CotiProjetoFinal.Blazor.Models
 @using CotiProjetoFinal.Blazor.Services
 @inject ProdutoApiService ProdutoService
+@inject NavigationManager Navigation
+
+<PageTitle>Produtos</PageTitle>
 
 <h3>Produtos</h3>
 
@@ -51,17 +54,33 @@ else
 }
 
 @code {
+    [SupplyParameterFromQuery]
+    public bool Cadastrado { get; set; }
+
     private List<ProdutoModel>? produtos;
     private string? mensagem;
 
     protected override async Task OnInitializedAsync()
     {
+        if (Cadastrado)
+        {
+            mensagem = "Produto cadastrado com sucesso! Notificação por e-mail enviada para a fila.";
+        }
+
         await CarregarAsync();
     }
 
     private async Task CarregarAsync()
     {
-        produtos = await ProdutoService.ListarTodosAsync();
+        try
+        {
+            produtos = await ProdutoService.ListarTodosAsync();
+        }
+        catch
+        {
+            produtos = [];
+            mensagem = "Erro ao carregar produtos. Verifique se a API está em execução.";
+        }
     }
 
     private async Task Excluir(Guid id)

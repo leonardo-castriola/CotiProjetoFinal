@@ -43,5 +43,11 @@ namespace CotiProjetoFinal.Infrastructure.Repositories
             return _context.Fornecedores
                 .FirstOrDefault(f => f.Id == id);
         }
+
+        public bool PossuiProdutos(Guid fornecedorId)
+        {
+            return _context.Produtos
+                .Any(p => p.FornecedorId == fornecedorId);
+        }
     }
 }
