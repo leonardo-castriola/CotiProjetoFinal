@@ -79,6 +79,130 @@ namespace CotiProjetoFinal.Tests.Services
         }
 
         [Fact]
+        public void Atualizar_QuandoProdutoEFornecedorExistem_DeveAtualizarERetornarResponse()
+        {
+            // Arrange
+            var fornecedor = new Fornecedor
+            {
+                Id = Guid.NewGuid(),
+                Nome = _faker.Company.CompanyName()
+            };
+            var produto = new Produto
+            {
+                Id = Guid.NewGuid(),
+                Nome = _faker.Commerce.ProductName(),
+                Preco = 50m,
+                Quantidade = 2,
+                FornecedorId = fornecedor.Id
+            };
+            var request = new AtualizarProdutoRequest
+            {
+                Id = produto.Id,
+                Nome = $"  {_faker.Commerce.ProductName()}  ",
+                Preco = 199.90m,
+                Quantidade = 10,
+                FornecedorId = fornecedor.Id
+            };
+            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
+            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
+
+            // Act
+            var response = _service.Atualizar(request);
+
+            // Assert
+            response.Should().BeEquivalentTo(new
+            {
+                Id = produto.Id,
+                Nome = request.Nome.Trim(),
+                request.Preco,
+                request.Quantidade,
+                request.FornecedorId,
+                NomeFornecedor = fornecedor.Nome
+            });
+            _produtoRepository.Received(1).Atualizar(Arg.Is<Produto>(p =>
+                p.Id == produto.Id &&
+                p.Nome == request.Nome.Trim() &&
+                p.Preco == request.Preco &&
+                p.Quantidade == request.Quantidade));
+        }
+
+        [Fact]
+        public void Atualizar_QuandoProdutoNaoExiste_DeveRetornarNull()
+        {
+            // Arrange
+            var request = new AtualizarProdutoRequest
+            {
+                Id = Guid.NewGuid(),
+                Nome = _faker.Commerce.ProductName(),
+                Preco = 100m,
+                Quantidade = 3,
+                FornecedorId = Guid.NewGuid()
+            };
+            _produtoRepository.ObterPorId(request.Id).Returns((Produto?)null);
+
+            // Act
+            var response = _service.Atualizar(request);
+
+            // Assert
+            response.Should().BeNull();
+            _produtoRepository.DidNotReceive().Atualizar(Arg.Any<Produto>());
+        }
+
+        [Fact]
+        public void Atualizar_QuandoFornecedorNaoExiste_DeveLancarKeyNotFoundException()
+        {
+            // Arrange
+            var produto = new Produto
+            {
+                Id = Guid.NewGuid(),
+                Nome = _faker.Commerce.ProductName(),
+                Preco = 50m,
+                Quantidade = 2,
+                FornecedorId = Guid.NewGuid()
+            };
+            var request = new AtualizarProdutoRequest
+            {
+                Id = produto.Id,
+                Nome = _faker.Commerce.ProductName(),
+                Preco = 80m,
+                Quantidade = 4,
+                FornecedorId = Guid.NewGuid()
+            };
+            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
+            _fornecedorRepository.ObterPorId(request.FornecedorId).Returns((Fornecedor?)null);
+
+            // Act
+            Action acao = () => _service.Atualizar(request);
+
+            // Assert
+            acao.Should().Throw<KeyNotFoundException>()
+                .WithMessage("*Fornecedor*");
+            _produtoRepository.DidNotReceive().Atualizar(Arg.Any<Produto>());
+        }
+
+        [Fact]
+        public void Excluir_QuandoProdutoExiste_DeveRetornarTrue()
+        {
+            // Arrange
+            var produto = new Produto
+            {
+                Id = Guid.NewGuid(),
+                Nome = _faker.Commerce.ProductName(),
+                Preco = 45m,
+                Quantidade = 1,
+                FornecedorId = Guid.NewGuid()
+            };
+            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
+
+            // Act
+            var resultado = _service.Excluir(produto.Id);
+
+            // Assert
+            resultado.Should().BeTrue();
+            _produtoRepository.Received(1).Excluir(produto);
+        }
+
+        [Fact]
         public void Excluir_QuandoProdutoNaoExiste_DeveRetornarFalse()
         {
             // Arrange
@@ -91,6 +215,95 @@ namespace CotiProjetoFinal.Tests.Services
             // Assert
             resultado.Should().BeFalse();
             _produtoRepository.DidNotReceive().Excluir(Arg.Any<Produto>());
+        }
+
+        [Fact]
+        public void ConsultarTodos_DeveRetornarListaDeProdutosComFornecedor()
+        {
+            // Arrange
+            var fornecedor = new Fornecedor { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() };
+            var produtos = new List<Produto>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Nome = _faker.Commerce.ProductName(),
+                    Preco = 120m,
+                    Quantidade = 5,
+                    FornecedorId = fornecedor.Id,
+                    Fornecedor = fornecedor
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Nome = _faker.Commerce.ProductName(),
+                    Preco = 250m,
+                    Quantidade = 8,
+                    FornecedorId = fornecedor.Id,
+                    Fornecedor = fornecedor
+                }
+            };
+            _produtoRepository.ObterTodos().Returns(produtos);
+
+            // Act
+            var response = _service.ConsultarTodos();
+
+            // Assert
+            response.Should().HaveCount(2);
+            response.Should().BeEquivalentTo(produtos.Select(p => new
+            {
+                p.Id,
+                p.Nome,
+                p.Preco,
+                p.Quantidade,
+                p.FornecedorId,
+                NomeFornecedor = p.Fornecedor!.Nome
+            }));
+        }
+
+        [Fact]
+        public void ConsultarPorId_QuandoProdutoExiste_DeveRetornarProduto()
+        {
+            // Arrange
+            var fornecedor = new Fornecedor { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() };
+            var produto = new Produto
+            {
+                Id = Guid.NewGuid(),
+                Nome = _faker.Commerce.ProductName(),
+                Preco = 75.50m,
+                Quantidade = 12,
+                FornecedorId = fornecedor.Id,
+                Fornecedor = fornecedor
+            };
+            _produtoRepository.ObterPorId(produto.Id).Returns(produto);
+
+            // Act
+            var response = _service.ConsultarPorId(produto.Id);
+
+            // Assert
+            response.Should().BeEquivalentTo(new
+            {
+                produto.Id,
+                produto.Nome,
+                produto.Preco,
+                produto.Quantidade,
+                produto.FornecedorId,
+                NomeFornecedor = fornecedor.Nome
+            });
+        }
+
+        [Fact]
+        public void ConsultarPorId_QuandoProdutoNaoExiste_DeveRetornarNull()
+        {
+            // Arrange
+            var id = Guid.NewGuid();
+            _produtoRepository.ObterPorId(id).Returns((Produto?)null);
+
+            // Act
+            var response = _service.ConsultarPorId(id);
+
+            // Assert
+            response.Should().BeNull();
         }
     }
 }
