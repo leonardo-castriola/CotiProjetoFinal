@@ -77,6 +77,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Aplica migrations pendentes e popula dados iniciais (quando o banco estiver vazio)
+DatabaseSeeder.Inicializar(app.Services);
+
 // Swagger habilitado em todos os ambientes para facilitar testes e validação no Azure
 app.UseSwagger();
 app.UseSwaggerUI();
