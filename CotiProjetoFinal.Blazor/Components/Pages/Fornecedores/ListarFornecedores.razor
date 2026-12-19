@@ -17,10 +17,12 @@
 
 <div class="app-card overflow-hidden">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 px-4 py-3 border-bottom">
-        <div class="search-box">
-            <i class="bi bi-search search-icon"></i>
+        <div class="input-group input-group-sm" style="max-width: 340px;">
+            <span class="input-group-text bg-white text-muted border-end-0">
+                <i class="bi bi-search"></i>
+            </span>
             <input type="text"
-                   class="form-control form-control-sm"
+                   class="form-control border-start-0 ps-0"
                    placeholder="Buscar fornecedor por nome..."
                    @bind="termoBusca"
                    @bind:event="oninput" />
