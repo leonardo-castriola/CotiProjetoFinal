@@ -102,5 +102,6 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Implementação das camadas `Application` e `API` (DTOs, Services, Controllers, Swagger, DI e CORS)
 - [x] Integração de mensageria (RabbitMQ com conexão Singleton, DLQ e suporte a CloudAMQP), envio de e-mail (SMTP) e logs (MongoDB)
 - [x] Frontend em Blazor (CRUD de Fornecedores e Produtos)
-- [x] Testes automatizados (`FornecedorAppServiceTests` e `ProdutoAppServiceTests` com xUnit, FluentAssertions, Bogus e NSubstitute)
-- [ ] Deploy em nuvem
+- [x] Testes automatizados (`FornecedorAppServiceTests`, `ProdutoAppServiceTests` e `DomainServicesTests` com xUnit, FluentAssertions, Bogus e NSubstitute)
+- [x] Pipeline CI/CD no GitHub Actions (`.github/workflows/deploy-azure.yml`) e configurações de produção (`appsettings.Production.json`)
+- [ ] Provisionamento dos serviços em nuvem (Azure SQL, MongoDB Atlas, CloudAMQP e App Service)

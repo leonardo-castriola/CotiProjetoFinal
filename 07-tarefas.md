@@ -35,6 +35,6 @@
 - [x] Escrever testes com xUnit, FluentAssertions, Bogus e NSubstitute
 
 ## Fase 8 — Deploy
-- [ ] Subir repositório no GitHub
+- [x] Subir repositório no GitHub
 - [ ] Configurar Azure SQL, MongoDB Atlas e CloudAMQP
-- [ ] Criar workflow GitHub Actions para deploy no Azure
+- [x] Criar workflow GitHub Actions para deploy no Azure
