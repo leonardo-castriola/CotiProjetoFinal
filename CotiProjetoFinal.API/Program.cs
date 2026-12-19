@@ -1,6 +1,8 @@
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Application.Services;
 using CotiProjetoFinal.Domain.Interfaces.Repositories;
+using CotiProjetoFinal.Domain.Interfaces.Services;
+using CotiProjetoFinal.Domain.Services;
 using CotiProjetoFinal.Infrastructure.Contexts;
 using CotiProjetoFinal.Infrastructure.Email;
 using CotiProjetoFinal.Infrastructure.Messaging;
@@ -8,6 +10,8 @@ using CotiProjetoFinal.Infrastructure.MongoDB;
 using CotiProjetoFinal.Infrastructure.Repositories;
 using CotiProjetoFinal.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,36 +19,59 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// EF Core - SQL Server
+// EF Core - SQL Server (com resiliência a falhas transitórias para Azure SQL)
 builder.Services.AddDbContext<DataContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sqlOptions => sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null)));
 
 // Configurações (Settings)
 builder.Services.Configure<RabbitMQSettings>(builder.Configuration.GetSection("RabbitMQSettings"));
 builder.Services.Configure<MongoDBSettings>(builder.Configuration.GetSection("MongoDBSettings"));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 
-// Injeção de Dependência - Repositórios e Serviços de Aplicação
+// Injeção de Dependência - Repositórios, Serviços de Domínio e Serviços de Aplicação
 builder.Services.AddScoped<IFornecedorRepository, FornecedorRepository>();
 builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
+builder.Services.AddScoped<IFornecedorDomainService, FornecedorDomainService>();
+builder.Services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
 builder.Services.AddScoped<IFornecedorAppService, FornecedorAppService>();
 builder.Services.AddScoped<IProdutoAppService, ProdutoAppService>();
 
-// Mensageria, E-mail e Log no MongoDB
+// Mensageria, E-mail e Log no MongoDB (MongoClient registrado como Singleton)
+builder.Services.AddSingleton<IMongoClient>(sp =>
+{
+    var mongoSettings = sp.GetRequiredService<IOptions<MongoDBSettings>>().Value;
+    return new MongoClient(mongoSettings.ConnectionString);
+});
 builder.Services.AddSingleton<RabbitMQConnectionProvider>();
 builder.Services.AddSingleton<IMessageProducer, RabbitMQProducer>();
 builder.Services.AddScoped<IEmailLogRepository, EmailLogRepository>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddHostedService<ProdutoCadastradoConsumer>();
 
-// CORS (liberado para o frontend Blazor)
+// CORS configurável por ambiente (appsettings.json / appsettings.Production.json)
+var allowedOrigins = builder.Configuration.GetSection("CorsSettings:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("DefaultPolicy", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+        else if (builder.Environment.IsDevelopment())
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
     });
 });
 

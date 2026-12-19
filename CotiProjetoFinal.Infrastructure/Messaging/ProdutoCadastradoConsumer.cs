@@ -61,6 +61,9 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
 
             await _connectionProvider.DeclararTopologiaAsync(_channel, stoppingToken);
 
+            // Controle de vazão: limita a 10 mensagens simultâneas por consumer
+            await _channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 10, global: false, cancellationToken: stoppingToken);
+
             var consumer = new AsyncEventingBasicConsumer(_channel);
             consumer.ReceivedAsync += async (_, ea) =>
             {

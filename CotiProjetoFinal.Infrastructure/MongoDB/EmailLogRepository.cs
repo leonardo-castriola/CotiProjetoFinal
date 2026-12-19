@@ -10,10 +10,9 @@ namespace CotiProjetoFinal.Infrastructure.MongoDB
     {
         private readonly IMongoCollection<EmailLogCollection> _collection;
 
-        public EmailLogRepository(IOptions<MongoDBSettings> settings)
+        public EmailLogRepository(IMongoClient mongoClient, IOptions<MongoDBSettings> settings)
         {
-            var client = new MongoClient(settings.Value.ConnectionString);
-            var database = client.GetDatabase(settings.Value.DatabaseName);
+            var database = mongoClient.GetDatabase(settings.Value.DatabaseName);
             _collection = database.GetCollection<EmailLogCollection>(settings.Value.CollectionName);
         }
 
