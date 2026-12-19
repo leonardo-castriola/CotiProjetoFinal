@@ -4,6 +4,6 @@ namespace CotiProjetoFinal.Application.Interfaces
 {
     public interface IMessageProducer
     {
-        void PublicarProdutoCadastrado(ProdutoResponse produto);
+        Task PublicarProdutoCadastradoAsync(ProdutoResponse produto, CancellationToken cancellationToken = default);
     }
 }

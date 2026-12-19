@@ -10,45 +10,40 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
 {
     public class RabbitMQProducer : IMessageProducer
     {
+        private readonly RabbitMQConnectionProvider _connectionProvider;
         private readonly RabbitMQSettings _settings;
 
-        public RabbitMQProducer(IOptions<RabbitMQSettings> settings)
+        public RabbitMQProducer(
+            RabbitMQConnectionProvider connectionProvider,
+            IOptions<RabbitMQSettings> settings)
         {
+            _connectionProvider = connectionProvider;
             _settings = settings.Value;
         }
 
-        public void PublicarProdutoCadastrado(ProdutoResponse produto)
+        public async Task PublicarProdutoCadastradoAsync(ProdutoResponse produto, CancellationToken cancellationToken = default)
         {
-            PublicarProdutoCadastradoAsync(produto).GetAwaiter().GetResult();
-        }
+            var connection = await _connectionProvider.ObterConexaoAsync(cancellationToken);
+            await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        private async Task PublicarProdutoCadastradoAsync(ProdutoResponse produto)
-        {
-            var factory = new ConnectionFactory
-            {
-                HostName = _settings.HostName,
-                Port = _settings.Port,
-                UserName = _settings.UserName,
-                Password = _settings.Password
-            };
-
-            await using var connection = await factory.CreateConnectionAsync();
-            await using var channel = await connection.CreateChannelAsync();
-
-            await channel.QueueDeclareAsync(
-                queue: _settings.QueueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null);
+            await _connectionProvider.DeclararTopologiaAsync(channel, cancellationToken);
 
             var json = JsonSerializer.Serialize(produto);
             var body = Encoding.UTF8.GetBytes(json);
 
+            var properties = new BasicProperties
+            {
+                DeliveryMode = DeliveryModes.Persistent,
+                ContentType = "application/json"
+            };
+
             await channel.BasicPublishAsync(
                 exchange: string.Empty,
                 routingKey: _settings.QueueName,
-                body: body);
+                mandatory: false,
+                basicProperties: properties,
+                body: body,
+                cancellationToken: cancellationToken);
         }
     }
 }

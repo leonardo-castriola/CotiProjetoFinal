@@ -16,11 +16,11 @@ namespace CotiProjetoFinal.API.Controllers
         }
 
         [HttpPost]
-        public IActionResult Post([FromBody] CriarProdutoRequest request)
+        public async Task<IActionResult> Post([FromBody] CriarProdutoRequest request, CancellationToken cancellationToken)
         {
             try
             {
-                var response = _produtoAppService.Cadastrar(request);
+                var response = await _produtoAppService.CadastrarAsync(request, cancellationToken);
                 return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
             }
             catch (KeyNotFoundException ex)

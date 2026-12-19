@@ -1,4 +1,6 @@
-﻿using CotiProjetoFinal.Application.DTOs.Produtos;
+﻿using System.Text;
+using System.Text.Json;
+using CotiProjetoFinal.Application.DTOs.Produtos;
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Infrastructure.Email;
 using CotiProjetoFinal.Infrastructure.Settings;
@@ -8,26 +10,26 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
-using System.Text;
-using System.Text.Json;
 
 namespace CotiProjetoFinal.Infrastructure.Messaging
 {
     public class ProdutoCadastradoConsumer : BackgroundService
     {
+        private readonly RabbitMQConnectionProvider _connectionProvider;
         private readonly RabbitMQSettings _rabbitSettings;
         private readonly EmailSettings _emailSettings;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ProdutoCadastradoConsumer> _logger;
-        private IConnection? _connection;
         private IChannel? _channel;
 
         public ProdutoCadastradoConsumer(
+            RabbitMQConnectionProvider connectionProvider,
             IOptions<RabbitMQSettings> rabbitSettings,
             IOptions<EmailSettings> emailSettings,
             IServiceScopeFactory scopeFactory,
             ILogger<ProdutoCadastradoConsumer> logger)
         {
+            _connectionProvider = connectionProvider;
             _rabbitSettings = rabbitSettings.Value;
             _emailSettings = emailSettings.Value;
             _scopeFactory = scopeFactory;
@@ -36,20 +38,12 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            var factory = new ConnectionFactory
-            {
-                HostName = _rabbitSettings.HostName,
-                Port = _rabbitSettings.Port,
-                UserName = _rabbitSettings.UserName,
-                Password = _rabbitSettings.Password
-            };
-
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
-                    _connection = await factory.CreateConnectionAsync(stoppingToken);
-                    _channel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
+                    var connection = await _connectionProvider.ObterConexaoAsync(stoppingToken);
+                    _channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
                     break;
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -65,13 +59,7 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
 
             if (_channel is null) return;
 
-            await _channel.QueueDeclareAsync(
-                queue: _rabbitSettings.QueueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
-                cancellationToken: stoppingToken);
+            await _connectionProvider.DeclararTopologiaAsync(_channel, stoppingToken);
 
             var consumer = new AsyncEventingBasicConsumer(_channel);
             consumer.ReceivedAsync += async (_, ea) =>
@@ -100,7 +88,7 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Erro ao processar mensagem da fila. Mensagem descartada com BasicNack.");
+                    _logger.LogError(ex, "Erro ao processar mensagem da fila. Encaminhando para a DLQ ({DlqName}).", _rabbitSettings.DeadLetterQueueName);
                     if (_channel is not null && _channel.IsOpen)
                     {
                         await _channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: stoppingToken);
@@ -119,9 +107,6 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
         {
             if (_channel is not null)
                 await _channel.DisposeAsync();
-
-            if (_connection is not null)
-                await _connection.DisposeAsync();
 
             await base.StopAsync(cancellationToken);
         }

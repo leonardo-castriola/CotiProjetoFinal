@@ -27,7 +27,7 @@ namespace CotiProjetoFinal.Tests.Services
         }
 
         [Fact]
-        public void Cadastrar_ComFornecedorValido_DeveSalvarEPublicarNaFila()
+        public async Task CadastrarAsync_ComFornecedorValido_DeveSalvarEPublicarNaFila()
         {
             // Arrange
             var fornecedor = new Fornecedor
@@ -45,18 +45,20 @@ namespace CotiProjetoFinal.Tests.Services
             _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
 
             // Act
-            var response = _service.Cadastrar(request);
+            var response = await _service.CadastrarAsync(request);
 
             // Assert
             response.Should().NotBeNull();
             response.Id.Should().NotBeEmpty();
             response.NomeFornecedor.Should().Be(fornecedor.Nome);
             _produtoRepository.Received(1).Adicionar(Arg.Is<Produto>(p => p.FornecedorId == fornecedor.Id));
-            _messageProducer.Received(1).PublicarProdutoCadastrado(Arg.Is<ProdutoResponse>(p => p.Id == response.Id));
+            await _messageProducer.Received(1).PublicarProdutoCadastradoAsync(
+                Arg.Is<ProdutoResponse>(p => p.Id == response.Id),
+                Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void Cadastrar_ComFornecedorInexistente_DeveLancarKeyNotFoundException()
+        public async Task CadastrarAsync_ComFornecedorInexistente_DeveLancarKeyNotFoundException()
         {
             // Arrange
             var request = new CriarProdutoRequest
@@ -69,13 +71,15 @@ namespace CotiProjetoFinal.Tests.Services
             _fornecedorRepository.ObterPorId(request.FornecedorId).Returns((Fornecedor?)null);
 
             // Act
-            Action acao = () => _service.Cadastrar(request);
+            Func<Task> acao = () => _service.CadastrarAsync(request);
 
             // Assert
-            acao.Should().Throw<KeyNotFoundException>()
+            await acao.Should().ThrowAsync<KeyNotFoundException>()
                 .WithMessage("*Fornecedor*");
             _produtoRepository.DidNotReceive().Adicionar(Arg.Any<Produto>());
-            _messageProducer.DidNotReceive().PublicarProdutoCadastrado(Arg.Any<ProdutoResponse>());
+            await _messageProducer.DidNotReceive().PublicarProdutoCadastradoAsync(
+                Arg.Any<ProdutoResponse>(),
+                Arg.Any<CancellationToken>());
         }
 
         [Fact]

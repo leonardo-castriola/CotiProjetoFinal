@@ -4,7 +4,7 @@ namespace CotiProjetoFinal.Application.Interfaces
 {
     public interface IProdutoAppService
     {
-        ProdutoResponse Cadastrar(CriarProdutoRequest request);
+        Task<ProdutoResponse> CadastrarAsync(CriarProdutoRequest request, CancellationToken cancellationToken = default);
         ProdutoResponse? Atualizar(AtualizarProdutoRequest request);
         bool Excluir(Guid id);
         List<ProdutoResponse> ConsultarTodos();

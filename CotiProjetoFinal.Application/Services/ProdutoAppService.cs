@@ -21,7 +21,7 @@ namespace CotiProjetoFinal.Application.Services
             _messageProducer = messageProducer;
         }
 
-        public ProdutoResponse Cadastrar(CriarProdutoRequest request)
+        public async Task<ProdutoResponse> CadastrarAsync(CriarProdutoRequest request, CancellationToken cancellationToken = default)
         {
             var fornecedor = _fornecedorRepository.ObterPorId(request.FornecedorId)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
@@ -47,7 +47,7 @@ namespace CotiProjetoFinal.Application.Services
                 NomeFornecedor = fornecedor.Nome
             };
 
-            _messageProducer.PublicarProdutoCadastrado(response);
+            await _messageProducer.PublicarProdutoCadastradoAsync(response, cancellationToken);
 
             return response;
         }

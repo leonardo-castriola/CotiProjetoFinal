@@ -31,7 +31,8 @@ builder.Services.AddScoped<IFornecedorAppService, FornecedorAppService>();
 builder.Services.AddScoped<IProdutoAppService, ProdutoAppService>();
 
 // Mensageria, E-mail e Log no MongoDB
-builder.Services.AddScoped<IMessageProducer, RabbitMQProducer>();
+builder.Services.AddSingleton<RabbitMQConnectionProvider>();
+builder.Services.AddSingleton<IMessageProducer, RabbitMQProducer>();
 builder.Services.AddScoped<IEmailLogRepository, EmailLogRepository>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddHostedService<ProdutoCadastradoConsumer>();
