@@ -52,7 +52,7 @@ jobs:
     name: Deploy API para Azure App Service
     needs: build-and-test
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' && secrets.AZURE_API_PUBLISH_PROFILE != ''
+    if: github.event_name != 'pull_request'
 
     steps:
       - name: Download artefato API
@@ -72,7 +72,7 @@ jobs:
     name: Deploy Blazor para Azure App Service
     needs: build-and-test
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' && secrets.AZURE_BLAZOR_PUBLISH_PROFILE != ''
+    if: github.event_name != 'pull_request'
 
     steps:
       - name: Download artefato Blazor
