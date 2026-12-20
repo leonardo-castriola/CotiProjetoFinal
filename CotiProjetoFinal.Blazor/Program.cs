@@ -29,6 +29,7 @@ builder.Services.AddScoped(sp => new HttpClient
 // Serviços de consumo da API
 builder.Services.AddScoped<FornecedorApiService>();
 builder.Services.AddScoped<ProdutoApiService>();
+builder.Services.AddScoped<EmailLogApiService>();
 
 var app = builder.Build();
 
