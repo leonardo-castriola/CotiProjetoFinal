@@ -1,40 +1,51 @@
 # CotiProjetoFinal
 
-Aplicação full-stack baseada em **DDD (Domain-Driven Design)** com **.NET 10** para gestão de **Fornecedores** e **Produtos**, com disparo assíncrono de e-mails via mensageria, persistência de logs em NoSQL e interface web em **Blazor**.
+[![CI/CD — Azure App Service](https://github.com/leonardo-castriola/CotiProjetoFinal/actions/workflows/deploy-azure.yml/badge.svg)](https://github.com/leonardo-castriola/CotiProjetoFinal/actions/workflows/deploy-azure.yml)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Blazor](https://img.shields.io/badge/Blazor-Interactive%20Server-512BD4?logo=blazor&logoColor=white)](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor)
+[![Azure](https://img.shields.io/badge/Azure-App%20Service%20%2B%20SQL-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/)
+[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-CloudAMQP%20%2B%20DLQ-FF6600?logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Aplicação full-stack baseada em **DDD (Domain-Driven Design)** com **.NET 10** para gestão de **Fornecedores** e **Produtos**, com mensageria assíncrona (**RabbitMQ / CloudAMQP** com **Polly Retry** e **DLQ**), persistência de logs em **MongoDB**, **Health Checks**, tratamento global de erros (**ProblemDetails RFC 7807**) e interface web moderna em **Blazor**.
 
 ## Visão Geral da Arquitetura
 
+```mermaid
+flowchart LR
+    Blazor["CotiProjetoFinal.Blazor<br/>(Interactive Server · Dashboard, CRUD e Logs)"] -->|HTTP JSON + CORS| API["CotiProjetoFinal.API<br/>(Controllers · Swagger · /health · ProblemDetails)"]
+    API --> App["CotiProjetoFinal.Application<br/>(AppServices Async · DTOs)"]
+    App --> Domain["CotiProjetoFinal.Domain<br/>(Entidades · Domain Services · Interfaces)"]
+    Domain --> SQL["SQL Server / Azure SQL<br/>(EF Core Code-First · Auto-Seed)"]
+    App -->|async · Persistent| Producer["RabbitMQProducer<br/>(Singleton Connection)"]
+    Producer --> MainQ["RabbitMQ / CloudAMQP<br/>produtos-cadastrados"]
+    MainQ --> Consumer["ProdutoCadastradoConsumer<br/>(Polly Retry 3x · BasicQos=10)"]
+    MainQ -.->|BasicNack requeue:false| DLQ["DLX / DLQ<br/>produtos-cadastrados-dlq"]
+    Consumer --> Email["EmailService<br/>(SMTP / Simulação)"]
+    Consumer --> Mongo["MongoDB / Atlas<br/>(IMongoClient Singleton · EmailLogs)"]
+    API -->|GET /api/logs| Mongo
+```
+
 A solução segue o padrão DDD organizada nas seguintes camadas:
 
-- **CotiProjetoFinal.Domain** — Entidades de domínio (`Fornecedor`, `Produto`), interfaces de repositório e serviços de domínio.
-- **CotiProjetoFinal.Application** — DTOs (Request/Response), serviços de aplicação, casos de uso e contratos de mensageria/logs.
-- **CotiProjetoFinal.Infrastructure** — Persistência em SQL Server (EF Core Code-First, `DataContext`, `Mappings`, `Migrations`), persistência de logs no MongoDB, mensageria com RabbitMQ/CloudAMQP e envio de e-mails (SMTP).
-- **CotiProjetoFinal.API** — ASP.NET Core Web API (`FornecedoresController`, `ProdutosController`), Swagger, Injeção de Dependência e CORS.
-- **CotiProjetoFinal.Blazor** — Interface web em Blazor para consumo da API (CRUD de Fornecedores e Produtos).
-- **CotiProjetoFinal.Tests** — Testes unitários e de integração com **xUnit**, **FluentAssertions**, **Bogus** e **NSubstitute**.
-
-### Fluxo de Mensageria e Logs
-
-```text
-Blazor -> API -> Application -> Domain -> SQL Server
-```
-
-Ao cadastrar um `Produto`:
-
-```text
-API / Application -> RabbitMQ / CloudAMQP -> Consumer -> Envio de E-mail (SMTP) -> Log no MongoDB
-```
+- **CotiProjetoFinal.Domain** — Entidades de domínio (`Fornecedor`, `Produto`), interfaces de repositório e serviços de domínio (`FornecedorDomainService`, `ProdutoDomainService`).
+- **CotiProjetoFinal.Application** — DTOs (Request/Response), serviços de aplicação assíncronos e contratos de mensageria/logs.
+- **CotiProjetoFinal.Infrastructure** — Persistência assíncrona em SQL Server (EF Core Code-First, `DataContext`, `DatabaseSeeder`, `Mappings`, `Migrations`), logs no MongoDB (`IMongoClient` Singleton), mensageria com RabbitMQ/CloudAMQP (`RabbitMQConnectionProvider`, `Polly` Retry + DLQ), envio de e-mails (SMTP) e Health Checks.
+- **CotiProjetoFinal.API** — ASP.NET Core Web API (`FornecedoresController`, `ProdutosController`, `LogsController`), `GlobalExceptionHandler` (`ProblemDetails`), `/health`, paginação/busca (`?busca=&pagina=&tamanho=`), Swagger, DI e CORS por ambiente.
+- **CotiProjetoFinal.Blazor** — Interface web moderna em Blazor Interactive Server com Dashboard de KPIs, CRUD completo de Fornecedores e Produtos (busca em tempo real, modais de confirmação e toasts) e tela de **Logs de E-mail (MongoDB)**.
+- **CotiProjetoFinal.Tests** — **30 testes automatizados** (unitários e de integração com `WebApplicationFactory`) usando **xUnit**, **FluentAssertions**, **Bogus** e **NSubstitute**.
 
 ## Tecnologias Utilizadas
 
-- **.NET 10** / **ASP.NET Core Web API**
-- **Entity Framework Core** + **SQL Server** (local via Docker / Azure SQL Database em produção)
-- **MongoDB** (local via Docker / MongoDB Atlas em produção)
-- **RabbitMQ** (local via Docker / CloudAMQP em produção)
-- **Blazor** (Frontend)
-- **xUnit**, **FluentAssertions**, **Bogus** e **NSubstitute** (Testes)
+- **.NET 10** / **ASP.NET Core Web API** (`async/await`, `IExceptionHandler`, `ProblemDetails`, `HealthChecks`)
+- **Entity Framework Core** + **SQL Server** (Docker local / **Azure SQL Database** em produção)
+- **MongoDB** (Docker local / **MongoDB Atlas** em produção)
+- **RabbitMQ** + **Polly** (Docker local / **CloudAMQP** em produção, com Retry Exponencial + DLQ)
+- **Blazor Interactive Server** (Bootstrap 5 + Bootstrap Icons)
+- **xUnit**, **FluentAssertions**, **Bogus**, **NSubstitute** e **WebApplicationFactory** (Testes Unitários e de Integração)
 - **Docker Compose** (Infraestrutura local)
-- **GitHub Actions** + **Azure App Service** (Deploy contínuo)
+- **GitHub Actions** + **Azure App Service** (CI/CD contínuo)
 
 ## Pré-requisitos
 
@@ -63,7 +74,9 @@ dotnet ef database update --project CotiProjetoFinal.Infrastructure --startup-pr
 dotnet run --project CotiProjetoFinal.API
 ```
 
-Após iniciar, o Swagger estará disponível em `http://localhost:5226/swagger`.
+- **Swagger:** `http://localhost:5226/swagger`
+- **Health Check:** `http://localhost:5226/health`
+- **Logs de E-mail (MongoDB):** `http://localhost:5226/api/logs`
 
 ### 4. Executar o Frontend (Blazor)
 
@@ -71,15 +84,13 @@ Após iniciar, o Swagger estará disponível em `http://localhost:5226/swagger`.
 dotnet run --project CotiProjetoFinal.Blazor
 ```
 
-### 5. Executar os testes
+### 5. Executar os testes (unitários + integração)
 
 ```bash
 dotnet test
 ```
 
 ## Documentação do Projeto
-
-A especificação e o acompanhamento do projeto estão organizados nos documentos na raiz do repositório:
 
 | Documento | Descrição |
 | --- | --- |
@@ -95,13 +106,16 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 
 ## Status do Desenvolvimento
 
-- [x] Estrutura inicial da solução e projetos DDD (`.API`, `.Application`, `.Domain`, `.Infrastructure`, `.Tests`)
-- [x] Configuração inicial do `docker-compose.yaml` e documentação base
-- [x] Implementação da camada `Domain` (`Fornecedor`, `Produto`, repositórios e serviços de domínio)
-- [x] Implementação da camada `Infrastructure` (SQL Server, `DataContext`, `Mappings`, `Repositories` e `Migrations`)
-- [x] Implementação das camadas `Application` e `API` (DTOs, Services, Controllers, Swagger, DI e CORS)
-- [x] Integração de mensageria (RabbitMQ com conexão Singleton, DLQ e suporte a CloudAMQP), envio de e-mail (SMTP) e logs (MongoDB)
-- [x] Frontend em Blazor (CRUD de Fornecedores e Produtos)
-- [x] Testes automatizados (`FornecedorAppServiceTests`, `ProdutoAppServiceTests` e `DomainServicesTests` com xUnit, FluentAssertions, Bogus e NSubstitute)
-- [x] Pipeline CI/CD no GitHub Actions (`.github/workflows/deploy-azure.yml`) e configurações de produção (`appsettings.Production.json`)
-- [x] Provisionamento e deploy em nuvem concluídos (Azure App Service API + Blazor, Azure SQL, MongoDB Atlas e CloudAMQP)
+- [x] Estrutura inicial da solução e projetos DDD (`.API`, `.Application`, `.Domain`, `.Infrastructure`, `.Blazor`, `.Tests`)
+- [x] Configuração do `docker-compose.yaml` e documentação base
+- [x] Camada `Domain` (`Fornecedor`, `Produto`, repositórios e Domain Services assíncronos)
+- [x] Camada `Infrastructure` (SQL Server, `DataContext`, `DatabaseSeeder`, `Mappings`, `Repositories`, `Migrations` e Health Checks)
+- [x] Camadas `Application` e `API` (`async/await`, paginação/busca, `ProblemDetails`, `/health`, `/api/logs`, Swagger, DI e CORS)
+- [x] Mensageria (RabbitMQ com conexão Singleton, Polly Retry + DLQ e suporte a CloudAMQP), SMTP e logs no MongoDB
+- [x] Frontend em Blazor (Dashboard KPIs, CRUD de Fornecedores/Produtos e Histórico de E-mails do MongoDB)
+- [x] Testes automatizados (23 unitários + 7 de integração com `WebApplicationFactory`)
+- [x] Pipeline CI/CD no GitHub Actions (`.github/workflows/deploy-azure.yml`) e deploy em nuvem no Azure App Service
+
+## Licença
+
+Distribuído sob a licença **MIT**. Consulte [LICENSE](LICENSE) para mais informações.
