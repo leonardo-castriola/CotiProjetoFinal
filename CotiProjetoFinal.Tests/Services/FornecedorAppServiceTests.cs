@@ -22,7 +22,7 @@ namespace CotiProjetoFinal.Tests.Services
         }
 
         [Fact]
-        public void Cadastrar_DeveAdicionarFornecedorERetornarResponse()
+        public async Task CadastrarAsync_DeveAdicionarFornecedorERetornarResponse()
         {
             // Arrange
             var request = new CriarFornecedorRequest
@@ -31,17 +31,19 @@ namespace CotiProjetoFinal.Tests.Services
             };
 
             // Act
-            var response = _service.Cadastrar(request);
+            var response = await _service.CadastrarAsync(request);
 
             // Assert
             response.Should().NotBeNull();
             response.Id.Should().NotBeEmpty();
             response.Nome.Should().Be(request.Nome.Trim());
-            _fornecedorDomainService.Received(1).Cadastrar(Arg.Is<Fornecedor>(f => f.Nome == request.Nome.Trim()));
+            await _fornecedorDomainService.Received(1).CadastrarAsync(
+                Arg.Is<Fornecedor>(f => f.Nome == request.Nome.Trim()),
+                Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void Atualizar_QuandoFornecedorExiste_DeveAtualizarERetornarResponse()
+        public async Task AtualizarAsync_QuandoFornecedorExiste_DeveAtualizarERetornarResponse()
         {
             // Arrange
             var fornecedor = new Fornecedor
@@ -54,10 +56,10 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = fornecedor.Id,
                 Nome = $"  {_faker.Company.CompanyName()}  "
             };
-            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorIdAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(fornecedor);
 
             // Act
-            var response = _service.Atualizar(request);
+            var response = await _service.AtualizarAsync(request);
 
             // Assert
             response.Should().BeEquivalentTo(new
@@ -65,11 +67,13 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = fornecedor.Id,
                 Nome = request.Nome.Trim()
             });
-            _fornecedorDomainService.Received(1).Atualizar(Arg.Is<Fornecedor>(f => f.Id == fornecedor.Id && f.Nome == request.Nome.Trim()));
+            await _fornecedorDomainService.Received(1).AtualizarAsync(
+                Arg.Is<Fornecedor>(f => f.Id == fornecedor.Id && f.Nome == request.Nome.Trim()),
+                Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void Atualizar_QuandoFornecedorNaoExiste_DeveRetornarNull()
+        public async Task AtualizarAsync_QuandoFornecedorNaoExiste_DeveRetornarNull()
         {
             // Arrange
             var request = new AtualizarFornecedorRequest
@@ -77,18 +81,18 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorDomainService.ConsultarPorId(request.Id).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorIdAsync(request.Id, Arg.Any<CancellationToken>()).Returns((Fornecedor?)null);
 
             // Act
-            var response = _service.Atualizar(request);
+            var response = await _service.AtualizarAsync(request);
 
             // Assert
             response.Should().BeNull();
-            _fornecedorDomainService.DidNotReceive().Atualizar(Arg.Any<Fornecedor>());
+            await _fornecedorDomainService.DidNotReceive().AtualizarAsync(Arg.Any<Fornecedor>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void Excluir_QuandoFornecedorExisteESemProdutos_DeveRetornarTrue()
+        public async Task ExcluirAsync_QuandoFornecedorExisteESemProdutos_DeveRetornarTrue()
         {
             // Arrange
             var fornecedor = new Fornecedor
@@ -96,33 +100,33 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorIdAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(fornecedor);
 
             // Act
-            var resultado = _service.Excluir(fornecedor.Id);
+            var resultado = await _service.ExcluirAsync(fornecedor.Id);
 
             // Assert
             resultado.Should().BeTrue();
-            _fornecedorDomainService.Received(1).Excluir(fornecedor.Id);
+            await _fornecedorDomainService.Received(1).ExcluirAsync(fornecedor.Id, Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void Excluir_QuandoFornecedorNaoExiste_DeveRetornarFalse()
+        public async Task ExcluirAsync_QuandoFornecedorNaoExiste_DeveRetornarFalse()
         {
             // Arrange
             var id = Guid.NewGuid();
-            _fornecedorDomainService.ConsultarPorId(id).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((Fornecedor?)null);
 
             // Act
-            var resultado = _service.Excluir(id);
+            var resultado = await _service.ExcluirAsync(id);
 
             // Assert
             resultado.Should().BeFalse();
-            _fornecedorDomainService.DidNotReceive().Excluir(Arg.Any<Guid>());
+            await _fornecedorDomainService.DidNotReceive().ExcluirAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void Excluir_QuandoFornecedorPossuiProdutos_DevePropagarInvalidOperationException()
+        public async Task ExcluirAsync_QuandoFornecedorPossuiProdutos_DevePropagarInvalidOperationException()
         {
             // Arrange
             var fornecedor = new Fornecedor
@@ -130,21 +134,21 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorIdAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(fornecedor);
             _fornecedorDomainService
-                .When(s => s.Excluir(fornecedor.Id))
+                .When(s => s.ExcluirAsync(fornecedor.Id, Arg.Any<CancellationToken>()))
                 .Do(_ => throw new InvalidOperationException("Não é possível excluir um fornecedor que possui produtos vinculados."));
 
             // Act
-            Action acao = () => _service.Excluir(fornecedor.Id);
+            Func<Task> acao = () => _service.ExcluirAsync(fornecedor.Id);
 
             // Assert
-            acao.Should().Throw<InvalidOperationException>()
+            await acao.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("*produtos vinculados*");
         }
 
         [Fact]
-        public void ConsultarTodos_DeveRetornarListaDeFornecedores()
+        public async Task ConsultarTodosAsync_DeveRetornarListaDeFornecedores()
         {
             // Arrange
             var fornecedores = new List<Fornecedor>
@@ -152,10 +156,10 @@ namespace CotiProjetoFinal.Tests.Services
                 new() { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() },
                 new() { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() }
             };
-            _fornecedorDomainService.ConsultarTodos().Returns(fornecedores);
+            _fornecedorDomainService.ConsultarTodosAsync(null, null, null, Arg.Any<CancellationToken>()).Returns(fornecedores);
 
             // Act
-            var response = _service.ConsultarTodos();
+            var response = await _service.ConsultarTodosAsync();
 
             // Assert
             response.Should().HaveCount(2);
@@ -163,7 +167,7 @@ namespace CotiProjetoFinal.Tests.Services
         }
 
         [Fact]
-        public void ConsultarPorId_QuandoFornecedorExiste_DeveRetornarFornecedor()
+        public async Task ConsultarPorIdAsync_QuandoFornecedorExiste_DeveRetornarFornecedor()
         {
             // Arrange
             var fornecedor = new Fornecedor
@@ -171,10 +175,10 @@ namespace CotiProjetoFinal.Tests.Services
                 Id = Guid.NewGuid(),
                 Nome = _faker.Company.CompanyName()
             };
-            _fornecedorDomainService.ConsultarPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorDomainService.ConsultarPorIdAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(fornecedor);
 
             // Act
-            var response = _service.ConsultarPorId(fornecedor.Id);
+            var response = await _service.ConsultarPorIdAsync(fornecedor.Id);
 
             // Assert
             response.Should().BeEquivalentTo(new
@@ -185,14 +189,14 @@ namespace CotiProjetoFinal.Tests.Services
         }
 
         [Fact]
-        public void ConsultarPorId_QuandoFornecedorNaoExiste_DeveRetornarNull()
+        public async Task ConsultarPorIdAsync_QuandoFornecedorNaoExiste_DeveRetornarNull()
         {
             // Arrange
             var id = Guid.NewGuid();
-            _fornecedorDomainService.ConsultarPorId(id).Returns((Fornecedor?)null);
+            _fornecedorDomainService.ConsultarPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((Fornecedor?)null);
 
             // Act
-            var response = _service.ConsultarPorId(id);
+            var response = await _service.ConsultarPorIdAsync(id);
 
             // Assert
             response.Should().BeNull();

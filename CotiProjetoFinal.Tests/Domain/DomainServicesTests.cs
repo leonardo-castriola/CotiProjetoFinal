@@ -25,39 +25,39 @@ namespace CotiProjetoFinal.Tests.Domain
         }
 
         [Fact]
-        public void FornecedorDomainService_Cadastrar_ComNomeVazio_DeveLancarArgumentException()
+        public async Task FornecedorDomainService_CadastrarAsync_ComNomeVazio_DeveLancarArgumentException()
         {
             // Arrange
             var fornecedor = new Fornecedor { Id = Guid.NewGuid(), Nome = "   " };
 
             // Act
-            Action acao = () => _fornecedorDomainService.Cadastrar(fornecedor);
+            Func<Task> acao = () => _fornecedorDomainService.CadastrarAsync(fornecedor);
 
             // Assert
-            acao.Should().Throw<ArgumentException>()
+            await acao.Should().ThrowAsync<ArgumentException>()
                 .WithMessage("*nome*");
-            _fornecedorRepository.DidNotReceive().Adicionar(Arg.Any<Fornecedor>());
+            await _fornecedorRepository.DidNotReceive().AdicionarAsync(Arg.Any<Fornecedor>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void FornecedorDomainService_Excluir_ComProdutosVinculados_DeveLancarInvalidOperationException()
+        public async Task FornecedorDomainService_ExcluirAsync_ComProdutosVinculados_DeveLancarInvalidOperationException()
         {
             // Arrange
             var fornecedor = new Fornecedor { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
-            _fornecedorRepository.PossuiProdutos(fornecedor.Id).Returns(true);
+            _fornecedorRepository.ObterPorIdAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(fornecedor);
+            _fornecedorRepository.PossuiProdutosAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(true);
 
             // Act
-            Action acao = () => _fornecedorDomainService.Excluir(fornecedor.Id);
+            Func<Task> acao = () => _fornecedorDomainService.ExcluirAsync(fornecedor.Id);
 
             // Assert
-            acao.Should().Throw<InvalidOperationException>()
+            await acao.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("*produtos vinculados*");
-            _fornecedorRepository.DidNotReceive().Excluir(Arg.Any<Fornecedor>());
+            await _fornecedorRepository.DidNotReceive().ExcluirAsync(Arg.Any<Fornecedor>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void ProdutoDomainService_Cadastrar_ComPrecoInvalido_DeveLancarArgumentOutOfRangeException()
+        public async Task ProdutoDomainService_CadastrarAsync_ComPrecoInvalido_DeveLancarArgumentOutOfRangeException()
         {
             // Arrange
             var produto = new Produto
@@ -70,16 +70,16 @@ namespace CotiProjetoFinal.Tests.Domain
             };
 
             // Act
-            Action acao = () => _produtoDomainService.Cadastrar(produto);
+            Func<Task> acao = () => _produtoDomainService.CadastrarAsync(produto);
 
             // Assert
-            acao.Should().Throw<ArgumentOutOfRangeException>()
+            await acao.Should().ThrowAsync<ArgumentOutOfRangeException>()
                 .WithMessage("*preço*");
-            _produtoRepository.DidNotReceive().Adicionar(Arg.Any<Produto>());
+            await _produtoRepository.DidNotReceive().AdicionarAsync(Arg.Any<Produto>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
-        public void ProdutoDomainService_Cadastrar_ComFornecedorValido_DeveAdicionarProduto()
+        public async Task ProdutoDomainService_CadastrarAsync_ComFornecedorValido_DeveAdicionarProduto()
         {
             // Arrange
             var fornecedor = new Fornecedor { Id = Guid.NewGuid(), Nome = _faker.Company.CompanyName() };
@@ -91,15 +91,15 @@ namespace CotiProjetoFinal.Tests.Domain
                 Quantidade = 10,
                 FornecedorId = fornecedor.Id
             };
-            _fornecedorRepository.ObterPorId(fornecedor.Id).Returns(fornecedor);
+            _fornecedorRepository.ObterPorIdAsync(fornecedor.Id, Arg.Any<CancellationToken>()).Returns(fornecedor);
 
             // Act
-            _produtoDomainService.Cadastrar(produto);
+            await _produtoDomainService.CadastrarAsync(produto);
 
             // Assert
             produto.Nome.Should().Be(produto.Nome.Trim());
             produto.Fornecedor.Should().BeSameAs(fornecedor);
-            _produtoRepository.Received(1).Adicionar(produto);
+            await _produtoRepository.Received(1).AdicionarAsync(produto, Arg.Any<CancellationToken>());
         }
     }
 }
