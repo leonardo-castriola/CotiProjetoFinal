@@ -104,4 +104,4 @@ A especificação e o acompanhamento do projeto estão organizados nos documento
 - [x] Frontend em Blazor (CRUD de Fornecedores e Produtos)
 - [x] Testes automatizados (`FornecedorAppServiceTests`, `ProdutoAppServiceTests` e `DomainServicesTests` com xUnit, FluentAssertions, Bogus e NSubstitute)
 - [x] Pipeline CI/CD no GitHub Actions (`.github/workflows/deploy-azure.yml`) e configurações de produção (`appsettings.Production.json`)
-- [ ] Provisionamento dos serviços em nuvem (Azure SQL, MongoDB Atlas, CloudAMQP e App Service)
+- [x] Provisionamento e deploy em nuvem concluídos (Azure App Service API + Blazor, Azure SQL, MongoDB Atlas e CloudAMQP)

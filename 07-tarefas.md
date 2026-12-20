@@ -36,5 +36,5 @@
 
 ## Fase 8 — Deploy
 - [x] Subir repositório no GitHub
-- [ ] Configurar Azure SQL, MongoDB Atlas e CloudAMQP
+- [x] Configurar Azure SQL, MongoDB Atlas e CloudAMQP
 - [x] Criar workflow GitHub Actions para deploy no Azure
