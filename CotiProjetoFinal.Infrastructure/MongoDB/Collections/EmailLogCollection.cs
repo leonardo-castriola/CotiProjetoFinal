@@ -9,6 +9,7 @@ namespace CotiProjetoFinal.Infrastructure.MongoDB.Collections
         [BsonRepresentation(BsonType.ObjectId)]
         public string? Id { get; set; }
 
+        [BsonGuidRepresentation(GuidRepresentation.Standard)]
         public Guid ProdutoId { get; set; }
         public string NomeProduto { get; set; } = string.Empty;
         public string Destinatario { get; set; } = string.Empty;
