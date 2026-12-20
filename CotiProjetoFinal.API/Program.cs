@@ -14,7 +14,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
-var culturaPtBr = new CultureInfo("pt-BR");
+var culturaPtBr = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+culturaPtBr.NumberFormat.CurrencySymbol = "R$ ";
+culturaPtBr.NumberFormat.CurrencyDecimalSeparator = ",";
+culturaPtBr.NumberFormat.CurrencyGroupSeparator = ".";
+culturaPtBr.NumberFormat.NumberDecimalSeparator = ",";
+culturaPtBr.NumberFormat.NumberGroupSeparator = ".";
+
 CultureInfo.DefaultThreadCurrentCulture = culturaPtBr;
 CultureInfo.DefaultThreadCurrentUICulture = culturaPtBr;
 

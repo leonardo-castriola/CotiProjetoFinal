@@ -1,9 +1,14 @@
 using System.Globalization;
 using CotiProjetoFinal.Blazor.Components;
 using CotiProjetoFinal.Blazor.Services;
-using Microsoft.AspNetCore.Localization;
 
-var culturaPtBr = new CultureInfo("pt-BR");
+var culturaPtBr = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+culturaPtBr.NumberFormat.CurrencySymbol = "R$ ";
+culturaPtBr.NumberFormat.CurrencyDecimalSeparator = ",";
+culturaPtBr.NumberFormat.CurrencyGroupSeparator = ".";
+culturaPtBr.NumberFormat.NumberDecimalSeparator = ",";
+culturaPtBr.NumberFormat.NumberGroupSeparator = ".";
+
 CultureInfo.DefaultThreadCurrentCulture = culturaPtBr;
 CultureInfo.DefaultThreadCurrentUICulture = culturaPtBr;
 
@@ -27,11 +32,11 @@ builder.Services.AddScoped<ProdutoApiService>();
 
 var app = builder.Build();
 
-app.UseRequestLocalization(new RequestLocalizationOptions
+app.Use(async (context, next) =>
 {
-    DefaultRequestCulture = new RequestCulture(culturaPtBr),
-    SupportedCultures = [culturaPtBr],
-    SupportedUICultures = [culturaPtBr]
+    CultureInfo.CurrentCulture = culturaPtBr;
+    CultureInfo.CurrentUICulture = culturaPtBr;
+    await next();
 });
 
 // Configure the HTTP request pipeline.
