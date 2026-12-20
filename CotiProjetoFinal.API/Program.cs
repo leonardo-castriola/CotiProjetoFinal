@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using CotiProjetoFinal.API.Middlewares;
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Application.Services;
 using CotiProjetoFinal.Domain.Interfaces.Repositories;
@@ -6,10 +8,12 @@ using CotiProjetoFinal.Domain.Interfaces.Services;
 using CotiProjetoFinal.Domain.Services;
 using CotiProjetoFinal.Infrastructure.Contexts;
 using CotiProjetoFinal.Infrastructure.Email;
+using CotiProjetoFinal.Infrastructure.HealthChecks;
 using CotiProjetoFinal.Infrastructure.Messaging;
 using CotiProjetoFinal.Infrastructure.MongoDB;
 using CotiProjetoFinal.Infrastructure.Repositories;
 using CotiProjetoFinal.Infrastructure.Settings;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -29,6 +33,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Tratamento global de exceções (ProblemDetails RFC 7807)
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // EF Core - SQL Server (com resiliência a falhas transitórias para Azure SQL)
 builder.Services.AddDbContext<DataContext>(options =>
@@ -64,6 +72,12 @@ builder.Services.AddScoped<IEmailLogRepository, EmailLogRepository>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddHostedService<ProdutoCadastradoConsumer>();
 
+// Health Checks (SQL Server, MongoDB e RabbitMQ)
+builder.Services.AddHealthChecks()
+    .AddCheck<SqlServerHealthCheck>("sqlserver")
+    .AddCheck<MongoDbHealthCheck>("mongodb")
+    .AddCheck<RabbitMqHealthCheck>("rabbitmq");
+
 // CORS configurável por ambiente (appsettings.json / appsettings.Production.json)
 var allowedOrigins = builder.Configuration.GetSection("CorsSettings:AllowedOrigins").Get<string[]>() ?? [];
 
@@ -88,8 +102,13 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Aplica migrations pendentes e popula dados iniciais (quando o banco estiver vazio)
-DatabaseSeeder.Inicializar(app.Services);
+// Aplica migrations pendentes e popula dados iniciais (exceto em testes de integração)
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    DatabaseSeeder.Inicializar(app.Services);
+}
+
+app.UseExceptionHandler();
 
 // Swagger habilitado em todos os ambientes para facilitar testes e validação no Azure
 app.UseSwagger();
@@ -100,4 +119,28 @@ app.UseCors("DefaultPolicy");
 app.UseAuthorization();
 app.MapControllers();
 
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        var payload = new
+        {
+            status = report.Status.ToString(),
+            duracaoTotalMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
+            verificacoes = report.Entries.Select(e => new
+            {
+                nome = e.Key,
+                status = e.Value.Status.ToString(),
+                descricao = e.Value.Description,
+                duracaoMs = Math.Round(e.Value.Duration.TotalMilliseconds, 2)
+            })
+        };
+
+        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+    }
+});
+
 app.Run();
+
+public partial class Program { }

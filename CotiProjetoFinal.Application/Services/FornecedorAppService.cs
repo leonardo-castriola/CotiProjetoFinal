@@ -14,7 +14,7 @@ namespace CotiProjetoFinal.Application.Services
             _fornecedorDomainService = fornecedorDomainService;
         }
 
-        public FornecedorResponse Cadastrar(CriarFornecedorRequest request)
+        public async Task<FornecedorResponse> CadastrarAsync(CriarFornecedorRequest request, CancellationToken cancellationToken = default)
         {
             var fornecedor = new Fornecedor
             {
@@ -22,7 +22,7 @@ namespace CotiProjetoFinal.Application.Services
                 Nome = request.Nome.Trim()
             };
 
-            _fornecedorDomainService.Cadastrar(fornecedor);
+            await _fornecedorDomainService.CadastrarAsync(fornecedor, cancellationToken);
 
             return new FornecedorResponse
             {
@@ -31,13 +31,13 @@ namespace CotiProjetoFinal.Application.Services
             };
         }
 
-        public FornecedorResponse? Atualizar(AtualizarFornecedorRequest request)
+        public async Task<FornecedorResponse?> AtualizarAsync(AtualizarFornecedorRequest request, CancellationToken cancellationToken = default)
         {
-            var fornecedor = _fornecedorDomainService.ConsultarPorId(request.Id);
+            var fornecedor = await _fornecedorDomainService.ConsultarPorIdAsync(request.Id, cancellationToken);
             if (fornecedor is null) return null;
 
             fornecedor.Nome = request.Nome.Trim();
-            _fornecedorDomainService.Atualizar(fornecedor);
+            await _fornecedorDomainService.AtualizarAsync(fornecedor, cancellationToken);
 
             return new FornecedorResponse
             {
@@ -46,18 +46,19 @@ namespace CotiProjetoFinal.Application.Services
             };
         }
 
-        public bool Excluir(Guid id)
+        public async Task<bool> ExcluirAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var fornecedor = _fornecedorDomainService.ConsultarPorId(id);
+            var fornecedor = await _fornecedorDomainService.ConsultarPorIdAsync(id, cancellationToken);
             if (fornecedor is null) return false;
 
-            _fornecedorDomainService.Excluir(id);
+            await _fornecedorDomainService.ExcluirAsync(id, cancellationToken);
             return true;
         }
 
-        public List<FornecedorResponse> ConsultarTodos()
+        public async Task<List<FornecedorResponse>> ConsultarTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default)
         {
-            return _fornecedorDomainService.ConsultarTodos()
+            var fornecedores = await _fornecedorDomainService.ConsultarTodosAsync(busca, pagina, tamanho, cancellationToken);
+            return fornecedores
                 .Select(f => new FornecedorResponse
                 {
                     Id = f.Id,
@@ -66,9 +67,9 @@ namespace CotiProjetoFinal.Application.Services
                 .ToList();
         }
 
-        public FornecedorResponse? ConsultarPorId(Guid id)
+        public async Task<FornecedorResponse?> ConsultarPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var fornecedor = _fornecedorDomainService.ConsultarPorId(id);
+            var fornecedor = await _fornecedorDomainService.ConsultarPorIdAsync(id, cancellationToken);
             if (fornecedor is null) return null;
 
             return new FornecedorResponse

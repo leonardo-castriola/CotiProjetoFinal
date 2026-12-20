@@ -4,11 +4,11 @@ namespace CotiProjetoFinal.Domain.Interfaces.Repositories
 {
     public interface IFornecedorRepository
     {
-        void Adicionar(Fornecedor fornecedor);
-        void Atualizar(Fornecedor fornecedor);
-        void Excluir(Fornecedor fornecedor);
-        List<Fornecedor> ObterTodos();
-        Fornecedor? ObterPorId(Guid id);
-        bool PossuiProdutos(Guid fornecedorId);
+        Task AdicionarAsync(Fornecedor fornecedor, CancellationToken cancellationToken = default);
+        Task AtualizarAsync(Fornecedor fornecedor, CancellationToken cancellationToken = default);
+        Task ExcluirAsync(Fornecedor fornecedor, CancellationToken cancellationToken = default);
+        Task<List<Fornecedor>> ObterTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default);
+        Task<Fornecedor?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
+        Task<bool> PossuiProdutosAsync(Guid fornecedorId, CancellationToken cancellationToken = default);
     }
 }

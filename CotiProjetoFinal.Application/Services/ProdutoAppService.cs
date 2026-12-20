@@ -23,7 +23,7 @@ namespace CotiProjetoFinal.Application.Services
 
         public async Task<ProdutoResponse> CadastrarAsync(CriarProdutoRequest request, CancellationToken cancellationToken = default)
         {
-            var fornecedor = _fornecedorDomainService.ConsultarPorId(request.FornecedorId)
+            var fornecedor = await _fornecedorDomainService.ConsultarPorIdAsync(request.FornecedorId, cancellationToken)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
 
             var produto = new Produto
@@ -35,7 +35,7 @@ namespace CotiProjetoFinal.Application.Services
                 FornecedorId = request.FornecedorId
             };
 
-            _produtoDomainService.Cadastrar(produto);
+            await _produtoDomainService.CadastrarAsync(produto, cancellationToken);
 
             var response = new ProdutoResponse
             {
@@ -52,12 +52,12 @@ namespace CotiProjetoFinal.Application.Services
             return response;
         }
 
-        public ProdutoResponse? Atualizar(AtualizarProdutoRequest request)
+        public async Task<ProdutoResponse?> AtualizarAsync(AtualizarProdutoRequest request, CancellationToken cancellationToken = default)
         {
-            var produto = _produtoDomainService.ConsultarPorId(request.Id);
+            var produto = await _produtoDomainService.ConsultarPorIdAsync(request.Id, cancellationToken);
             if (produto is null) return null;
 
-            var fornecedor = _fornecedorDomainService.ConsultarPorId(request.FornecedorId)
+            var fornecedor = await _fornecedorDomainService.ConsultarPorIdAsync(request.FornecedorId, cancellationToken)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
 
             produto.Nome = request.Nome.Trim();
@@ -65,7 +65,7 @@ namespace CotiProjetoFinal.Application.Services
             produto.Quantidade = request.Quantidade;
             produto.FornecedorId = request.FornecedorId;
 
-            _produtoDomainService.Atualizar(produto);
+            await _produtoDomainService.AtualizarAsync(produto, cancellationToken);
 
             return new ProdutoResponse
             {
@@ -78,18 +78,19 @@ namespace CotiProjetoFinal.Application.Services
             };
         }
 
-        public bool Excluir(Guid id)
+        public async Task<bool> ExcluirAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var produto = _produtoDomainService.ConsultarPorId(id);
+            var produto = await _produtoDomainService.ConsultarPorIdAsync(id, cancellationToken);
             if (produto is null) return false;
 
-            _produtoDomainService.Excluir(id);
+            await _produtoDomainService.ExcluirAsync(id, cancellationToken);
             return true;
         }
 
-        public List<ProdutoResponse> ConsultarTodos()
+        public async Task<List<ProdutoResponse>> ConsultarTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default)
         {
-            return _produtoDomainService.ConsultarTodos()
+            var produtos = await _produtoDomainService.ConsultarTodosAsync(busca, pagina, tamanho, cancellationToken);
+            return produtos
                 .Select(p => new ProdutoResponse
                 {
                     Id = p.Id,
@@ -102,9 +103,9 @@ namespace CotiProjetoFinal.Application.Services
                 .ToList();
         }
 
-        public ProdutoResponse? ConsultarPorId(Guid id)
+        public async Task<ProdutoResponse?> ConsultarPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var produto = _produtoDomainService.ConsultarPorId(id);
+            var produto = await _produtoDomainService.ConsultarPorIdAsync(id, cancellationToken);
             if (produto is null) return null;
 
             return new ProdutoResponse

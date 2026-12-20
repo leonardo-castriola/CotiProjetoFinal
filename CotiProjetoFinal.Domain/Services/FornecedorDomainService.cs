@@ -13,46 +13,46 @@ namespace CotiProjetoFinal.Domain.Services
             _fornecedorRepository = fornecedorRepository;
         }
 
-        public void Cadastrar(Fornecedor fornecedor)
+        public async Task CadastrarAsync(Fornecedor fornecedor, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(fornecedor.Nome))
                 throw new ArgumentException("O nome do fornecedor é obrigatório.", nameof(fornecedor));
 
             fornecedor.Nome = fornecedor.Nome.Trim();
-            _fornecedorRepository.Adicionar(fornecedor);
+            await _fornecedorRepository.AdicionarAsync(fornecedor, cancellationToken);
         }
 
-        public void Atualizar(Fornecedor fornecedor)
+        public async Task AtualizarAsync(Fornecedor fornecedor, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(fornecedor.Nome))
                 throw new ArgumentException("O nome do fornecedor é obrigatório.", nameof(fornecedor));
 
-            var existente = _fornecedorRepository.ObterPorId(fornecedor.Id)
+            var existente = await _fornecedorRepository.ObterPorIdAsync(fornecedor.Id, cancellationToken)
                 ?? throw new KeyNotFoundException("Fornecedor não encontrado.");
 
             existente.Nome = fornecedor.Nome.Trim();
-            _fornecedorRepository.Atualizar(existente);
+            await _fornecedorRepository.AtualizarAsync(existente, cancellationToken);
         }
 
-        public void Excluir(Guid id)
+        public async Task ExcluirAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var existente = _fornecedorRepository.ObterPorId(id)
+            var existente = await _fornecedorRepository.ObterPorIdAsync(id, cancellationToken)
                 ?? throw new KeyNotFoundException("Fornecedor não encontrado.");
 
-            if (_fornecedorRepository.PossuiProdutos(id))
+            if (await _fornecedorRepository.PossuiProdutosAsync(id, cancellationToken))
                 throw new InvalidOperationException("Não é possível excluir um fornecedor que possui produtos vinculados.");
 
-            _fornecedorRepository.Excluir(existente);
+            await _fornecedorRepository.ExcluirAsync(existente, cancellationToken);
         }
 
-        public List<Fornecedor> ConsultarTodos()
+        public Task<List<Fornecedor>> ConsultarTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default)
         {
-            return _fornecedorRepository.ObterTodos();
+            return _fornecedorRepository.ObterTodosAsync(busca, pagina, tamanho, cancellationToken);
         }
 
-        public Fornecedor? ConsultarPorId(Guid id)
+        public Task<Fornecedor?> ConsultarPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            return _fornecedorRepository.ObterPorId(id);
+            return _fornecedorRepository.ObterPorIdAsync(id, cancellationToken);
         }
     }
 }

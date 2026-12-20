@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Polly;
+using Polly.Retry;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -20,6 +22,7 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
         private readonly EmailSettings _emailSettings;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ProdutoCadastradoConsumer> _logger;
+        private readonly ResiliencePipeline _retryPipeline;
         private IChannel? _channel;
 
         public ProdutoCadastradoConsumer(
@@ -34,6 +37,25 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
             _emailSettings = emailSettings.Value;
             _scopeFactory = scopeFactory;
             _logger = logger;
+
+            // Política Polly: 3 retentativas com backoff exponencial (1s, 2s, 4s) antes de enviar à DLQ
+            _retryPipeline = new ResiliencePipelineBuilder()
+                .AddRetry(new RetryStrategyOptions
+                {
+                    MaxRetryAttempts = 3,
+                    BackoffType = DelayBackoffType.Exponential,
+                    Delay = TimeSpan.FromSeconds(1),
+                    OnRetry = args =>
+                    {
+                        _logger.LogWarning(
+                            args.Outcome.Exception,
+                            "Tentativa {Tentativa}/3 falhou ao processar mensagem da fila. Aguardando {Delay}s...",
+                            args.AttemptNumber + 1,
+                            args.RetryDelay.TotalSeconds);
+                        return ValueTask.CompletedTask;
+                    }
+                })
+                .Build();
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -77,12 +99,15 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                         var assunto = $"Novo produto cadastrado: {produto.Nome}";
                         var corpo = $"Produto: {produto.Nome} | Preço: {produto.Preco:C} | Quantidade: {produto.Quantidade} | Fornecedor: {produto.NomeFornecedor}";
 
-                        using var scope = _scopeFactory.CreateScope();
-                        var emailService = scope.ServiceProvider.GetRequiredService<EmailService>();
-                        var logRepository = scope.ServiceProvider.GetRequiredService<IEmailLogRepository>();
+                        await _retryPipeline.ExecuteAsync(async ct =>
+                        {
+                            using var scope = _scopeFactory.CreateScope();
+                            var emailService = scope.ServiceProvider.GetRequiredService<EmailService>();
+                            var logRepository = scope.ServiceProvider.GetRequiredService<IEmailLogRepository>();
 
-                        await emailService.EnviarAsync(_emailSettings.DestinatarioPadrao, assunto, corpo);
-                        await logRepository.RegistrarLogAsync(_emailSettings.DestinatarioPadrao, assunto, corpo, produto.Id, produto.Nome);
+                            await emailService.EnviarAsync(_emailSettings.DestinatarioPadrao, assunto, corpo);
+                            await logRepository.RegistrarLogAsync(_emailSettings.DestinatarioPadrao, assunto, corpo, produto.Id, produto.Nome);
+                        }, stoppingToken);
 
                         _logger.LogInformation("E-mail processado e log gravado no MongoDB para o produto {ProdutoId}.", produto.Id);
                     }
@@ -91,7 +116,7 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Erro ao processar mensagem da fila. Encaminhando para a DLQ ({DlqName}).", _rabbitSettings.DeadLetterQueueName);
+                    _logger.LogError(ex, "Falha definitiva após retentativas Polly. Encaminhando mensagem para a DLQ ({DlqName}).", _rabbitSettings.DeadLetterQueueName);
                     if (_channel is not null && _channel.IsOpen)
                     {
                         await _channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: stoppingToken);

@@ -1,4 +1,5 @@
-﻿using CotiProjetoFinal.Application.Interfaces;
+﻿using CotiProjetoFinal.Application.DTOs.Logs;
+using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Infrastructure.MongoDB.Collections;
 using CotiProjetoFinal.Infrastructure.Settings;
 using Microsoft.Extensions.Options;
@@ -29,6 +30,28 @@ namespace CotiProjetoFinal.Infrastructure.MongoDB
             };
 
             await _collection.InsertOneAsync(log);
+        }
+
+        public async Task<List<EmailLogResponse>> ConsultarRecentesAsync(int limite = 50, CancellationToken cancellationToken = default)
+        {
+            var limiteSeguro = Math.Clamp(limite, 1, 200);
+
+            var docs = await _collection
+                .Find(Builders<EmailLogCollection>.Filter.Empty)
+                .SortByDescending(x => x.DataEnvioUtc)
+                .Limit(limiteSeguro)
+                .ToListAsync(cancellationToken);
+
+            return docs.Select(d => new EmailLogResponse
+            {
+                Id = d.Id,
+                ProdutoId = d.ProdutoId,
+                NomeProduto = d.NomeProduto,
+                Destinatario = d.Destinatario,
+                Assunto = d.Assunto,
+                Corpo = d.Corpo,
+                DataEnvioUtc = d.DataEnvioUtc
+            }).ToList();
         }
     }
 }

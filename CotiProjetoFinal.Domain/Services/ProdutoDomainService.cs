@@ -17,26 +17,26 @@ namespace CotiProjetoFinal.Domain.Services
             _fornecedorRepository = fornecedorRepository;
         }
 
-        public void Cadastrar(Produto produto)
+        public async Task CadastrarAsync(Produto produto, CancellationToken cancellationToken = default)
         {
             ValidarProduto(produto);
 
-            var fornecedor = _fornecedorRepository.ObterPorId(produto.FornecedorId)
+            var fornecedor = await _fornecedorRepository.ObterPorIdAsync(produto.FornecedorId, cancellationToken)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
 
             produto.Nome = produto.Nome.Trim();
             produto.Fornecedor = fornecedor;
-            _produtoRepository.Adicionar(produto);
+            await _produtoRepository.AdicionarAsync(produto, cancellationToken);
         }
 
-        public void Atualizar(Produto produto)
+        public async Task AtualizarAsync(Produto produto, CancellationToken cancellationToken = default)
         {
             ValidarProduto(produto);
 
-            var existente = _produtoRepository.ObterPorId(produto.Id)
+            var existente = await _produtoRepository.ObterPorIdAsync(produto.Id, cancellationToken)
                 ?? throw new KeyNotFoundException("Produto não encontrado.");
 
-            _ = _fornecedorRepository.ObterPorId(produto.FornecedorId)
+            _ = await _fornecedorRepository.ObterPorIdAsync(produto.FornecedorId, cancellationToken)
                 ?? throw new KeyNotFoundException("Fornecedor informado não encontrado.");
 
             existente.Nome = produto.Nome.Trim();
@@ -44,25 +44,25 @@ namespace CotiProjetoFinal.Domain.Services
             existente.Quantidade = produto.Quantidade;
             existente.FornecedorId = produto.FornecedorId;
 
-            _produtoRepository.Atualizar(existente);
+            await _produtoRepository.AtualizarAsync(existente, cancellationToken);
         }
 
-        public void Excluir(Guid id)
+        public async Task ExcluirAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var existente = _produtoRepository.ObterPorId(id)
+            var existente = await _produtoRepository.ObterPorIdAsync(id, cancellationToken)
                 ?? throw new KeyNotFoundException("Produto não encontrado.");
 
-            _produtoRepository.Excluir(existente);
+            await _produtoRepository.ExcluirAsync(existente, cancellationToken);
         }
 
-        public List<Produto> ConsultarTodos()
+        public Task<List<Produto>> ConsultarTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default)
         {
-            return _produtoRepository.ObterTodos();
+            return _produtoRepository.ObterTodosAsync(busca, pagina, tamanho, cancellationToken);
         }
 
-        public Produto? ConsultarPorId(Guid id)
+        public Task<Produto?> ConsultarPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            return _produtoRepository.ObterPorId(id);
+            return _produtoRepository.ObterPorIdAsync(id, cancellationToken);
         }
 
         private static void ValidarProduto(Produto produto)

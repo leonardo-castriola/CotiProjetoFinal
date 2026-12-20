@@ -14,37 +14,53 @@ namespace CotiProjetoFinal.Infrastructure.Repositories
             _context = context;
         }
 
-        public void Adicionar(Produto produto)
+        public async Task AdicionarAsync(Produto produto, CancellationToken cancellationToken = default)
         {
-            _context.Produtos.Add(produto);
-            _context.SaveChanges();
+            await _context.Produtos.AddAsync(produto, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public void Atualizar(Produto produto)
+        public async Task AtualizarAsync(Produto produto, CancellationToken cancellationToken = default)
         {
             _context.Produtos.Update(produto);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public void Excluir(Produto produto)
+        public async Task ExcluirAsync(Produto produto, CancellationToken cancellationToken = default)
         {
             _context.Produtos.Remove(produto);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public List<Produto> ObterTodos()
+        public async Task<List<Produto>> ObterTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default)
         {
-            return _context.Produtos
+            var query = _context.Produtos
+                .AsNoTracking()
                 .Include(p => p.Fornecedor)
-                .OrderBy(p => p.Nome)
-                .ToList();
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(busca))
+            {
+                var termo = busca.Trim();
+                query = query.Where(p => p.Nome.Contains(termo));
+            }
+
+            query = query.OrderBy(p => p.Nome);
+
+            if (pagina.HasValue && tamanho.HasValue && pagina > 0 && tamanho > 0)
+            {
+                var pageSize = Math.Min(tamanho.Value, 100);
+                query = query.Skip((pagina.Value - 1) * pageSize).Take(pageSize);
+            }
+
+            return await query.ToListAsync(cancellationToken);
         }
 
-        public Produto? ObterPorId(Guid id)
+        public async Task<Produto?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            return _context.Produtos
+            return await _context.Produtos
                 .Include(p => p.Fornecedor)
-                .FirstOrDefault(p => p.Id == id);
+                .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
     }
 }

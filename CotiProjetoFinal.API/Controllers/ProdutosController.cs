@@ -18,53 +18,43 @@ namespace CotiProjetoFinal.API.Controllers
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] CriarProdutoRequest request, CancellationToken cancellationToken)
         {
-            try
-            {
-                var response = await _produtoAppService.CadastrarAsync(request, cancellationToken);
-                return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { mensagem = ex.Message });
-            }
+            var response = await _produtoAppService.CadastrarAsync(request, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
         }
 
         [HttpPut]
-        public IActionResult Put([FromBody] AtualizarProdutoRequest request)
+        public async Task<IActionResult> Put([FromBody] AtualizarProdutoRequest request, CancellationToken cancellationToken)
         {
-            try
-            {
-                var response = _produtoAppService.Atualizar(request);
-                if (response is null) return NotFound(new { mensagem = "Produto não encontrado." });
+            var response = await _produtoAppService.AtualizarAsync(request, cancellationToken);
+            if (response is null) return NotFound(new { mensagem = "Produto não encontrado." });
 
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { mensagem = ex.Message });
-            }
+            return Ok(response);
         }
 
         [HttpDelete("{id:guid}")]
-        public IActionResult Delete(Guid id)
+        public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
-            var excluido = _produtoAppService.Excluir(id);
+            var excluido = await _produtoAppService.ExcluirAsync(id, cancellationToken);
             if (!excluido) return NotFound(new { mensagem = "Produto não encontrado." });
 
             return NoContent();
         }
 
         [HttpGet]
-        public IActionResult GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] string? busca = null,
+            [FromQuery] int? pagina = null,
+            [FromQuery] int? tamanho = null,
+            CancellationToken cancellationToken = default)
         {
-            var response = _produtoAppService.ConsultarTodos();
+            var response = await _produtoAppService.ConsultarTodosAsync(busca, pagina, tamanho, cancellationToken);
             return Ok(response);
         }
 
         [HttpGet("{id:guid}")]
-        public IActionResult GetById(Guid id)
+        public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var response = _produtoAppService.ConsultarPorId(id);
+            var response = await _produtoAppService.ConsultarPorIdAsync(id, cancellationToken);
             if (response is null) return NotFound(new { mensagem = "Produto não encontrado." });
 
             return Ok(response);

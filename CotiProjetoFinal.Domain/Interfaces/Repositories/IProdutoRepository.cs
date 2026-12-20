@@ -4,10 +4,10 @@ namespace CotiProjetoFinal.Domain.Interfaces.Repositories
 {
     public interface IProdutoRepository
     {
-        void Adicionar(Produto produto);
-        void Atualizar(Produto produto);
-        void Excluir(Produto produto);
-        List<Produto> ObterTodos();
-        Produto? ObterPorId(Guid id);
+        Task AdicionarAsync(Produto produto, CancellationToken cancellationToken = default);
+        Task AtualizarAsync(Produto produto, CancellationToken cancellationToken = default);
+        Task ExcluirAsync(Produto produto, CancellationToken cancellationToken = default);
+        Task<List<Produto>> ObterTodosAsync(string? busca = null, int? pagina = null, int? tamanho = null, CancellationToken cancellationToken = default);
+        Task<Produto?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

@@ -1,7 +1,6 @@
 ﻿using CotiProjetoFinal.Application.DTOs.Fornecedores;
 using CotiProjetoFinal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CotiProjetoFinal.API.Controllers
 {
@@ -17,52 +16,45 @@ namespace CotiProjetoFinal.API.Controllers
         }
 
         [HttpPost]
-        public IActionResult Post([FromBody] CriarFornecedorRequest request)
+        public async Task<IActionResult> Post([FromBody] CriarFornecedorRequest request, CancellationToken cancellationToken)
         {
-            var response = _fornecedorAppService.Cadastrar(request);
+            var response = await _fornecedorAppService.CadastrarAsync(request, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
         }
 
         [HttpPut]
-        public IActionResult Put([FromBody] AtualizarFornecedorRequest request)
+        public async Task<IActionResult> Put([FromBody] AtualizarFornecedorRequest request, CancellationToken cancellationToken)
         {
-            var response = _fornecedorAppService.Atualizar(request);
+            var response = await _fornecedorAppService.AtualizarAsync(request, cancellationToken);
             if (response is null) return NotFound(new { mensagem = "Fornecedor não encontrado." });
 
             return Ok(response);
         }
 
         [HttpDelete("{id:guid}")]
-        public IActionResult Delete(Guid id)
+        public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
-            try
-            {
-                var excluido = _fornecedorAppService.Excluir(id);
-                if (!excluido) return NotFound(new { mensagem = "Fornecedor não encontrado." });
+            var excluido = await _fornecedorAppService.ExcluirAsync(id, cancellationToken);
+            if (!excluido) return NotFound(new { mensagem = "Fornecedor não encontrado." });
 
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { mensagem = ex.Message });
-            }
-            catch (DbUpdateException)
-            {
-                return Conflict(new { mensagem = "Não é possível excluir um fornecedor que possui produtos vinculados." });
-            }
+            return NoContent();
         }
 
         [HttpGet]
-        public IActionResult GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] string? busca = null,
+            [FromQuery] int? pagina = null,
+            [FromQuery] int? tamanho = null,
+            CancellationToken cancellationToken = default)
         {
-            var response = _fornecedorAppService.ConsultarTodos();
+            var response = await _fornecedorAppService.ConsultarTodosAsync(busca, pagina, tamanho, cancellationToken);
             return Ok(response);
         }
 
         [HttpGet("{id:guid}")]
-        public IActionResult GetById(Guid id)
+        public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var response = _fornecedorAppService.ConsultarPorId(id);
+            var response = await _fornecedorAppService.ConsultarPorIdAsync(id, cancellationToken);
             if (response is null) return NotFound(new { mensagem = "Fornecedor não encontrado." });
 
             return Ok(response);
