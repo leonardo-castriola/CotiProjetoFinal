@@ -1,5 +1,11 @@
+using System.Globalization;
 using CotiProjetoFinal.Blazor.Components;
 using CotiProjetoFinal.Blazor.Services;
+using Microsoft.AspNetCore.Localization;
+
+var culturaPtBr = new CultureInfo("pt-BR");
+CultureInfo.DefaultThreadCurrentCulture = culturaPtBr;
+CultureInfo.DefaultThreadCurrentUICulture = culturaPtBr;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +26,13 @@ builder.Services.AddScoped<FornecedorApiService>();
 builder.Services.AddScoped<ProdutoApiService>();
 
 var app = builder.Build();
+
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(culturaPtBr),
+    SupportedCultures = [culturaPtBr],
+    SupportedUICultures = [culturaPtBr]
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

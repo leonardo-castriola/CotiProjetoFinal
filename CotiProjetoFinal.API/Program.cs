@@ -1,3 +1,4 @@
+using System.Globalization;
 using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Application.Services;
 using CotiProjetoFinal.Domain.Interfaces.Repositories;
@@ -12,6 +13,10 @@ using CotiProjetoFinal.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+
+var culturaPtBr = new CultureInfo("pt-BR");
+CultureInfo.DefaultThreadCurrentCulture = culturaPtBr;
+CultureInfo.DefaultThreadCurrentUICulture = culturaPtBr;
 
 var builder = WebApplication.CreateBuilder(args);
 
