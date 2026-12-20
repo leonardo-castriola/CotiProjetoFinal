@@ -8,10 +8,14 @@ namespace CotiProjetoFinal.Application.Services
     public class FornecedorAppService : IFornecedorAppService
     {
         private readonly IFornecedorDomainService _fornecedorDomainService;
+        private readonly IMessageProducer _messageProducer;
 
-        public FornecedorAppService(IFornecedorDomainService fornecedorDomainService)
+        public FornecedorAppService(
+            IFornecedorDomainService fornecedorDomainService,
+            IMessageProducer messageProducer)
         {
             _fornecedorDomainService = fornecedorDomainService;
+            _messageProducer = messageProducer;
         }
 
         public async Task<FornecedorResponse> CadastrarAsync(CriarFornecedorRequest request, CancellationToken cancellationToken = default)
@@ -24,11 +28,15 @@ namespace CotiProjetoFinal.Application.Services
 
             await _fornecedorDomainService.CadastrarAsync(fornecedor, cancellationToken);
 
-            return new FornecedorResponse
+            var response = new FornecedorResponse
             {
                 Id = fornecedor.Id,
                 Nome = fornecedor.Nome
             };
+
+            await _messageProducer.PublicarFornecedorCadastradoAsync(response, cancellationToken);
+
+            return response;
         }
 
         public async Task<FornecedorResponse?> AtualizarAsync(AtualizarFornecedorRequest request, CancellationToken cancellationToken = default)

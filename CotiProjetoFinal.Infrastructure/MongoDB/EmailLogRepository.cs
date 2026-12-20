@@ -17,12 +17,13 @@ namespace CotiProjetoFinal.Infrastructure.MongoDB
             _collection = database.GetCollection<EmailLogCollection>(settings.Value.CollectionName);
         }
 
-        public async Task RegistrarLogAsync(string destinatario, string assunto, string corpo, Guid produtoId, string nomeProduto)
+        public async Task RegistrarLogAsync(string destinatario, string assunto, string corpo, Guid entidadeId, string nomeEntidade, string tipoEvento = "Produto")
         {
             var log = new EmailLogCollection
             {
-                ProdutoId = produtoId,
-                NomeProduto = nomeProduto,
+                TipoEvento = tipoEvento,
+                ProdutoId = entidadeId,
+                NomeProduto = nomeEntidade,
                 Destinatario = destinatario,
                 Assunto = assunto,
                 Corpo = corpo,
@@ -45,6 +46,7 @@ namespace CotiProjetoFinal.Infrastructure.MongoDB
             return docs.Select(d => new EmailLogResponse
             {
                 Id = d.Id,
+                TipoEvento = string.IsNullOrWhiteSpace(d.TipoEvento) ? "Produto" : d.TipoEvento,
                 ProdutoId = d.ProdutoId,
                 NomeProduto = d.NomeProduto,
                 Destinatario = d.Destinatario,

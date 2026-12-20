@@ -31,7 +31,7 @@
             </span>
             <input type="text"
                    class="form-control border-start-0 ps-0"
-                   placeholder="Buscar por produto ou destinatário..."
+                   placeholder="Buscar por tipo, nome ou destinatário..."
                    @bind="termoBusca"
                    @bind:event="oninput" />
         </div>
@@ -66,10 +66,15 @@
                 <i class="bi bi-envelope-open"></i>
             </div>
             <h5 class="mb-1">Nenhum log de e-mail registrado</h5>
-            <p class="text-muted mb-3">Cadastre um novo produto para disparar a fila RabbitMQ e registrar o histórico automaticamente no MongoDB.</p>
-            <a href="/produtos/cadastrar" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i> Cadastrar Produto
-            </a>
+            <p class="text-muted mb-3">Cadastre um novo produto ou fornecedor para disparar a fila RabbitMQ e registrar o histórico automaticamente no MongoDB.</p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="/fornecedores/cadastrar" class="btn btn-outline-primary">
+                    <i class="bi bi-building-add me-1"></i> Cadastrar Fornecedor
+                </a>
+                <a href="/produtos/cadastrar" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i> Cadastrar Produto
+                </a>
+            </div>
         </div>
     }
     else if (!LogsFiltrados.Any())
@@ -89,7 +94,8 @@
                 <thead>
                     <tr>
                         <th>Data (BRT)</th>
-                        <th>Produto</th>
+                        <th>Tipo</th>
+                        <th>Registro</th>
                         <th>Destinatário</th>
                         <th>Assunto &amp; Detalhes</th>
                     </tr>
@@ -97,9 +103,15 @@
                 <tbody>
                     @foreach (var item in LogsFiltrados)
                     {
+                        var ehFornecedor = string.Equals(item.TipoEvento, "Fornecedor", StringComparison.OrdinalIgnoreCase);
                         <tr>
                             <td class="text-nowrap small text-muted">
                                 <i class="bi bi-clock me-1"></i>@FormatarDataBrasilia(item.DataEnvioUtc)
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill px-3 py-2 @(ehFornecedor ? "bg-indigo-subtle text-primary bg-primary-subtle" : "bg-success-subtle text-success")">
+                                    <i class="bi @(ehFornecedor ? "bi-building" : "bi-box-seam") me-1"></i>@item.TipoEvento
+                                </span>
                             </td>
                             <td class="fw-medium">@item.NomeProduto</td>
                             <td>
@@ -131,6 +143,7 @@
             : string.IsNullOrWhiteSpace(termoBusca)
                 ? logs
                 : logs.Where(l =>
+                    l.TipoEvento.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
                     l.NomeProduto.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
                     l.Destinatario.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
                     l.Assunto.Contains(termoBusca, StringComparison.OrdinalIgnoreCase));

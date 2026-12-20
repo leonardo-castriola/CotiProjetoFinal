@@ -3,11 +3,14 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace CotiProjetoFinal.Infrastructure.MongoDB.Collections
 {
+    [BsonIgnoreExtraElements]
     public class EmailLogCollection
     {
         [BsonId]
         [BsonRepresentation(BsonType.ObjectId)]
         public string? Id { get; set; }
+
+        public string TipoEvento { get; set; } = "Produto";
 
         [BsonGuidRepresentation(GuidRepresentation.Standard)]
         public Guid ProdutoId { get; set; }

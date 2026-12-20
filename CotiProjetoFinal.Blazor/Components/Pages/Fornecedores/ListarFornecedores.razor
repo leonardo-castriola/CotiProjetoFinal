@@ -168,7 +168,7 @@
     protected override async Task OnInitializedAsync()
     {
         if (Cadastrado)
-            MostrarToast("Fornecedor cadastrado com sucesso!", false);
+            MostrarToast("Fornecedor cadastrado com sucesso! Notificação enviada para a fila RabbitMQ.", false);
         else if (Atualizado)
             MostrarToast("Fornecedor atualizado com sucesso!", false);
 

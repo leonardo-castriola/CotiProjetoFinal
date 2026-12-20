@@ -1,5 +1,6 @@
 ﻿using Bogus;
 using CotiProjetoFinal.Application.DTOs.Fornecedores;
+using CotiProjetoFinal.Application.Interfaces;
 using CotiProjetoFinal.Application.Services;
 using CotiProjetoFinal.Domain.Entities;
 using CotiProjetoFinal.Domain.Interfaces.Services;
@@ -11,13 +12,15 @@ namespace CotiProjetoFinal.Tests.Services
     public class FornecedorAppServiceTests
     {
         private readonly IFornecedorDomainService _fornecedorDomainService;
+        private readonly IMessageProducer _messageProducer;
         private readonly FornecedorAppService _service;
         private readonly Faker _faker;
 
         public FornecedorAppServiceTests()
         {
             _fornecedorDomainService = Substitute.For<IFornecedorDomainService>();
-            _service = new FornecedorAppService(_fornecedorDomainService);
+            _messageProducer = Substitute.For<IMessageProducer>();
+            _service = new FornecedorAppService(_fornecedorDomainService, _messageProducer);
             _faker = new Faker("pt_BR");
         }
 
@@ -39,6 +42,9 @@ namespace CotiProjetoFinal.Tests.Services
             response.Nome.Should().Be(request.Nome.Trim());
             await _fornecedorDomainService.Received(1).CadastrarAsync(
                 Arg.Is<Fornecedor>(f => f.Nome == request.Nome.Trim()),
+                Arg.Any<CancellationToken>());
+            await _messageProducer.Received(1).PublicarFornecedorCadastradoAsync(
+                Arg.Is<FornecedorResponse>(f => f.Id == response.Id),
                 Arg.Any<CancellationToken>());
         }
 

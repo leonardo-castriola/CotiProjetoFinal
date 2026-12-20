@@ -92,12 +92,20 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                 try
                 {
                     var json = Encoding.UTF8.GetString(ea.Body.ToArray());
-                    var produto = JsonSerializer.Deserialize<ProdutoResponse>(json);
+                    var mensagem = JsonSerializer.Deserialize<NotificacaoCadastroMensagem>(json);
 
-                    if (produto is not null)
+                    if (mensagem is not null)
                     {
-                        var assunto = $"Novo produto cadastrado: {produto.Nome}";
-                        var corpo = $"Produto: {produto.Nome} | Preço: {produto.Preco:C} | Quantidade: {produto.Quantidade} | Fornecedor: {produto.NomeFornecedor}";
+                        var ehFornecedor = string.Equals(mensagem.TipoEvento, "Fornecedor", StringComparison.OrdinalIgnoreCase);
+                        var tipoEvento = ehFornecedor ? "Fornecedor" : "Produto";
+
+                        var assunto = ehFornecedor
+                            ? $"Novo fornecedor cadastrado: {mensagem.Nome}"
+                            : $"Novo produto cadastrado: {mensagem.Nome}";
+
+                        var corpo = ehFornecedor
+                            ? $"Fornecedor: {mensagem.Nome} | ID: {mensagem.Id}"
+                            : $"Produto: {mensagem.Nome} | Preço: {mensagem.Preco:C} | Quantidade: {mensagem.Quantidade} | Fornecedor: {mensagem.NomeFornecedor}";
 
                         await _retryPipeline.ExecuteAsync(async ct =>
                         {
@@ -106,10 +114,10 @@ namespace CotiProjetoFinal.Infrastructure.Messaging
                             var logRepository = scope.ServiceProvider.GetRequiredService<IEmailLogRepository>();
 
                             await emailService.EnviarAsync(_emailSettings.DestinatarioPadrao, assunto, corpo);
-                            await logRepository.RegistrarLogAsync(_emailSettings.DestinatarioPadrao, assunto, corpo, produto.Id, produto.Nome);
+                            await logRepository.RegistrarLogAsync(_emailSettings.DestinatarioPadrao, assunto, corpo, mensagem.Id, mensagem.Nome, tipoEvento);
                         }, stoppingToken);
 
-                        _logger.LogInformation("E-mail processado e log gravado no MongoDB para o produto {ProdutoId}.", produto.Id);
+                        _logger.LogInformation("E-mail processado e log gravado no MongoDB para {TipoEvento} {EntidadeId}.", tipoEvento, mensagem.Id);
                     }
 
                     await _channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
